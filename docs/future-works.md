@@ -76,3 +76,13 @@ design (see `docs/adr/` for what was decided instead).
   so the macOS wheel is x86_64 and verifies the build only. *Revisit if*
   M4 publishing resumes (arm64 wheels become required) or the x64 pool
   also gets constrained (then: self-hosted arm64 Mac, or accept the queue).
+- **Julia install needs a Rust toolchain**: `Pkg.add("Wasserstein")` compiles
+  the cdylib from source (`deps/build.jl`, cargo on PATH); prebuilt artifacts
+  would remove that requirement. *Revisit if* BinaryBuilder JLL prebuilts
+  become desirable (the deferred option behind ADR-0003) or toolchain-less
+  installs become a complaint.
+- **Scratch space is garbage-collectable**: the staged cdylib lives in a
+  named Scratch space; if it is collected while an environment still resolves
+  the package, calls fail until `Pkg.build()` reruns. *Revisit if* users
+  report missing libraries after GC (then: re-stage on load, or move to Pkg
+  artifacts).

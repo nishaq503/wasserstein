@@ -52,3 +52,22 @@ platform covers Python ≥ 3.10; `numpy` is a runtime dependency because the
 `numpy` crate imports it on first use. Development and CI use `uv`
 (`uv sync`, `uv run pytest`); CI builds the abi3 wheels for manylinux,
 macOS, and Windows with maturin-action and smoke-tests each one.
+
+## Implementation (M5)
+
+The binding landed as `bindings/julia/Wasserstein.jl`: a `ccall` wrapper over
+the same M3 C ABI (`wasserstein_distance` plus the thread-local error string
+and its `wasserstein_free_string`). Julia arrays are column-major, so the
+binding passes plain `Array{Float64}` buffers zero-copy with reversed
+dimensions — column-major memory read as row-major with reversed dims is the
+full axis transpose, and the Manhattan ground cost is invariant under it —
+and copies views and other float types into dense arrays. One
+`WassersteinError` carries the FFI status and message. The ticket named
+`Build.jl`, but Pkg's build hook is `deps/build.jl` (`src/Build.jl` is never
+run); it compiles the cdylib with cargo at install and stages it in the
+package's named Scratch space, because the installed package directory may be
+read-only (and Scratch's macro cannot resolve package identity inside Pkg's
+build process, so the path is mirrored by hand). `test/runtests.jl` mirrors
+the M2 regressions (22/88/12/20/8), error cases, and view inputs; the CI
+`julia` job pins the 1.10 LTS, builds with `Pkg.build()` (Pkg.test does not
+build), and runs `Pkg.test()`.
