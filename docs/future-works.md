@@ -99,3 +99,11 @@ design (see `docs/adr/` for what was decided instead).
   exercised in CI. *Revisit if* a Windows install fails to load (then stage
   into the DLL-searched `libs/` directory or `dyn.load` explicitly in
   `.onLoad`).
+- **MATLAB is not exercised in CI**: CI has no MATLAB license, so the MATLAB
+  binding's regression (`test_wasserstein.m`) is a manual step and the binding
+  is not tested automatically. *Revisit if* a MATLAB license becomes available
+  in CI or the binding drifts from the C ABI.
+- **WASM C++ shims track the toolchain**: the wasm binding hand-writes the C++
+  `operator new`/`delete` shims and CI pins wasi-sdk 35 to match the
+  `__wasi_sdk_major__` guard; a libc++ or wasi-sdk upgrade could change the
+  required shims. *Revisit if* the wasm build breaks on a toolchain bump.

@@ -88,3 +88,28 @@ an `$ORIGIN/../lib` rpath, so a source tarball is self-contained and installs
 without cargo; a `cleanup` script removes the generated Makevars. `testthat`
 mirrors the M2 regressions (22/88/12/20/8) and the error cases; the CI `r`
 job installs in place, builds the tarball, and runs `R CMD check`.
+
+## Implementation (M7)
+
+The last surfaces landed in M7. The WASM binding is the `wasserstein-wasm`
+crate, which — unlike the C-ABI consumers — binds Rust directly through
+`wasm-bindgen`, paralleling Python's PyO3: a native cdylib does not load in a
+wasm runtime, and `wasm-bindgen` gives ergonomic `wasserstein(left, right)`
+JS/Node interop. The C++ solver (LEMON's `mcmf.cpp`) is compiled with wasi-sdk
+and linked against `libc++abi`, `libc++`, and `libunwind`; its `operator
+new`/`delete` are routed through shims exported from the wasm crate so C++ and
+Rust share one dlmalloc heap. The CI `wasm` job builds the module for
+`wasm32-unknown-unknown` and runs a node smoke test against the M2 reference.
+
+The MATLAB binding (`bindings/matlab`) calls the same M3 C ABI directly
+through `loadlibrary`/`calllib`: `wasserstein.m` reverses the array dimensions
+(MATLAB is column-major, as in Julia and R), passes `libpointer` buffers, and
+raises the FFI's thread-local error message on a non-OK status.
+`test_wasserstein.m` mirrors the M2 regressions (22/88/12/20/8) and the error
+cases; CI has no MATLAB license, so it is a documented manual step, not a job.
+
+The C and C++ surfaces are documented in `docs/c-cpp.md` (building the
+library, the C ABI, the `wasserstein.hpp` wrapper, and complete examples); the
+`c-cpp-docs` CI job extracts each example program from the guide, compiles it
+against the freshly built library, and runs it, so the snippets are verified
+as written.
