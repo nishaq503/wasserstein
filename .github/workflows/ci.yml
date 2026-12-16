@@ -144,3 +144,35 @@ jobs:
       - name: R CMD check the tarball
         working-directory: bindings/r
         run: R CMD check --no-manual Wasserstein_0.1.0.tar.gz
+
+  wasm:
+    name: WASM (wasm32 build + node smoke)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Install wasi-sdk (wasm32 C++ compiler and sysroot)
+        run: |
+          curl -fsSL -o /tmp/wasi-sdk.tar.gz \
+            https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-35/wasi-sdk-35.0-x86_64-linux.tar.gz
+          sudo mkdir -p /opt/wasi-sdk
+          sudo tar -xzf /tmp/wasi-sdk.tar.gz -C /opt/wasi-sdk --strip-components=1
+          echo "WASI_SDK_PATH=/opt/wasi-sdk" >> "$GITHUB_ENV"
+          echo "CXX_wasm32_unknown_unknown=/opt/wasi-sdk/bin/clang++" >> "$GITHUB_ENV"
+      - name: Install wasm-bindgen (pinned to the wasm-bindgen dependency)
+        run: |
+          curl -fsSL -o /tmp/wasm-bindgen.tar.gz \
+            https://github.com/rustwasm/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz
+          mkdir -p "$RUNNER_TEMP/wasm-bindgen"
+          tar -xzf /tmp/wasm-bindgen.tar.gz -C "$RUNNER_TEMP/wasm-bindgen" --strip-components=1
+          echo "$RUNNER_TEMP/wasm-bindgen" >> "$GITHUB_PATH"
+      - name: Build the wasm module
+        run: cargo build -p wasserstein-wasm --target wasm32-unknown-unknown --release
+      - name: Generate JS glue and run the node smoke test
+        run: |
+          wasm-bindgen --target nodejs --out-dir crates/wasserstein-wasm/dist \
+            target/wasm32-unknown-unknown/release/wasserstein_wasm.wasm
+          node crates/wasserstein-wasm/tests/node/smoke.mjs
