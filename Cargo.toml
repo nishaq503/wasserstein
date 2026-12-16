@@ -94,7 +94,7 @@ ndarray = "0.17"
 thiserror = "2"
 tracing = "0.1"
 cbindgen = "0.29.4"
-wasserstein = { version = "0.1.2", path = "crates/wasserstein" }
+wasserstein = { version = "0.1.3", path = "crates/wasserstein" }
 numpy = "0.30"
 pyo3 = "0.30"
 js-sys = "0.3.107"
