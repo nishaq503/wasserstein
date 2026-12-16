@@ -1,0 +1,13 @@
+[project]
+name = "wasserstein"
+version = "0.1.0"
+description = "Kantorovich–Wasserstein distances between multi-dimensional histograms via min-cost flow."
+requires-python = ">=3.10"
+dependencies = ["numpy"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["maturin>=1.0,<2"]
+build-backend = "maturin"

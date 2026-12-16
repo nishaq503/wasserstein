@@ -93,3 +93,5 @@ thiserror = "2"
 tracing = "0.1"
 cbindgen = "0.29.4"
 wasserstein = { version = "0.1.0", path = "crates/wasserstein" }
+numpy = "0.30"
+pyo3 = "0.30"
