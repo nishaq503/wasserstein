@@ -75,7 +75,7 @@ jobs:
         with:
           name: wheels-${{ matrix.os }}
           path: crates/wasserstein-python/dist
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Smoke-test the wheel
         shell: bash
         run: |
@@ -97,7 +97,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - name: Sync environment (builds the extension with maturin)
         working-directory: crates/wasserstein-python
         run: uv sync
