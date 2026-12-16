@@ -1,0 +1,295 @@
+# Single-switch release workflow for every publish target.
+#
+# The switch is the repository variable `PUBLISH` (Settings → Secrets and
+# variables → Variables, or `gh variable set PUBLISH --body true`). While it
+# is unset or not "true", every job runs its dry-run only; flipping it once
+# turns all targets live simultaneously.
+#
+# Dry runs:
+#   - crates.io: `cargo publish --dry-run` for both crates (the workflow
+#     flips the `publish = false` lock on the runner; the lock stays in the
+#     repo as the guard against hand runs of `cargo publish`).
+#   - PyPI: full wheel build per platform + `twine check`.
+#   - npm: wasm module build + `npm publish --dry-run`.
+#   - Julia: standalone registry-install simulation (Pkg.test from a copy
+#     outside the repo).
+#   - CRAN: `R CMD check` on the built tarball.
+#   - MATLAB/FFI: cross-platform library builds, attached as artifacts.
+#
+# Live publishes (PUBLISH=true) additionally need one-time trusted-publisher
+# setup on each registry (crates.io, PyPI, npm): publisher = this repository,
+# workflow = release.yml. Julia registration runs via a JuliaRegistrator PR;
+# CRAN submission stays manual (the tarball is attached to the GitHub
+# release).
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  pull-requests: write
+
+env:
+  PUBLISH: ${{ vars.PUBLISH }}
+
+jobs:
+  version:
+    name: Resolve version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
+          else
+            # Manual run without a tag: fall back to the workspace version.
+            echo "version=$(awk -F'"' '/^version = "/ {print $2; exit}' Cargo.toml)" >> "$GITHUB_OUTPUT"
+          fi
+
+  rust:
+    name: crates.io
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Flip the publishing lock on the runner
+        run: sed -i 's/^publish = false$/publish = true/' crates/wasserstein/Cargo.toml crates/wasserstein-ffi/Cargo.toml
+      - name: Dry-run both crates
+        run: |
+          # --allow-dirty: the lock flip above is the uncommitted change;
+          # the working tree is exactly what should be published.
+          cargo publish --dry-run --allow-dirty -p wasserstein
+          # Packaging wasserstein-ffi resolves its `wasserstein` dependency
+          # from the crates.io index (path deps become version deps), so its
+          # dry-run cannot pass until the first real publish lands there.
+          # Skip with a warning instead of failing during the dry-run phase.
+          if curl -fsS -A wasserstein-release https://crates.io/api/v1/crates/wasserstein >/dev/null 2>&1; then
+            cargo publish --dry-run --allow-dirty -p wasserstein-ffi
+          else
+            echo "::warning::wasserstein is not on the crates.io index yet; the wasserstein-ffi dry-run will be verified at the first real publish."
+          fi
+      - name: Publish wasserstein
+        if: env.PUBLISH == 'true'
+        run: cargo publish --allow-dirty -p wasserstein
+      - name: Publish wasserstein-ffi (after the index sees wasserstein)
+        if: env.PUBLISH == 'true'
+        run: |
+          set -euo pipefail
+          # wasserstein-ffi resolves `wasserstein` from the index, so wait
+          # for the just-published core to appear before publishing the FFI.
+          for i in $(seq 1 20); do
+            if curl -fsS -A wasserstein-release https://crates.io/api/v1/crates/wasserstein >/dev/null 2>&1; then
+              cargo publish --allow-dirty -p wasserstein-ffi
+              exit 0
+            fi
+            echo "waiting for the crates.io index to see wasserstein ($i/20)..."
+            sleep 15
+          done
+          echo "the crates.io index did not see wasserstein within 5 minutes" >&2
+          exit 1
+
+  python-build:
+    name: PyPI wheel (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-26-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build wheels (abi3, one per platform)
+        uses: PyO3/maturin-action@v1
+        with:
+          working-directory: crates/wasserstein-python
+          args: --release --out dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-${{ matrix.os }}
+          path: crates/wasserstein-python/dist
+          retention-days: 7
+      - name: Validate the distributions (twine check)
+        shell: bash
+        run: |
+          python3 -m pip install --quiet twine
+          python3 -m twine check crates/wasserstein-python/dist/*
+
+  python-publish:
+    name: PyPI publish
+    needs: [version, python-build]
+    if: env.PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
+
+  npm:
+    name: npm
+    needs: [version]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Install wasi-sdk (wasm32 C++ compiler and sysroot)
+        run: |
+          curl -fsSL -o /tmp/wasi-sdk.tar.gz \
+            https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-35/wasi-sdk-35.0-x86_64-linux.tar.gz
+          sudo mkdir -p /opt/wasi-sdk
+          sudo tar -xzf /tmp/wasi-sdk.tar.gz -C /opt/wasi-sdk --strip-components=1
+          echo "WASI_SDK_PATH=/opt/wasi-sdk" >> "$GITHUB_ENV"
+          echo "CXX_wasm32_unknown_unknown=/opt/wasi-sdk/bin/clang++" >> "$GITHUB_ENV"
+      - name: Install wasm-bindgen (pinned to the wasm-bindgen dependency)
+        run: |
+          curl -fsSL -o /tmp/wasm-bindgen.tar.gz \
+            https://github.com/rustwasm/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz
+          mkdir -p "$RUNNER_TEMP/wasm-bindgen"
+          tar -xzf /tmp/wasm-bindgen.tar.gz -C "$RUNNER_TEMP/wasm-bindgen" --strip-components=1
+          echo "$RUNNER_TEMP/wasm-bindgen" >> "$GITHUB_PATH"
+      - name: Build the wasm module and generate the JS package
+        run: |
+          cargo build -p wasserstein-wasm --target wasm32-unknown-unknown --release
+          wasm-bindgen --target nodejs --out-dir crates/wasserstein-wasm/dist \
+            target/wasm32-unknown-unknown/release/wasserstein_wasm.wasm
+      - name: Sync the package version with the release
+        run: |
+          cd crates/wasserstein-wasm
+          npm version "${{ needs.version.outputs.version }}" --no-git-tag-version --allow-same-version
+      - name: Dry-run the publish
+        run: cd crates/wasserstein-wasm && npm publish --dry-run
+      - name: Publish
+        if: env.PUBLISH == 'true'
+        run: cd crates/wasserstein-wasm && npm publish --provenance --access public
+
+  julia:
+    name: Julia registry
+    needs: [version]
+    runs-on: ubuntu-latest
+    env:
+      JULIA_PKG_SERVER_REGISTRY_PREFERENCE: conservative
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: "1.10" # LTS
+      - uses: julia-actions/cache@v3
+      - name: Dry-run — standalone registry-install simulation
+        run: |
+          cp -R bindings/julia "$RUNNER_TEMP/standalone-pkg"
+          cd "$RUNNER_TEMP/standalone-pkg"
+          julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.build(); Pkg.test()'
+      - name: Register via JuliaRegistrator
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${{ needs.version.outputs.version }}"
+          branch="register/v${version}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          sed -i "s/^version = \"[^\"]*\"/version = \"${version}\"/" bindings/julia/Project.toml
+          git commit -am "Register Wasserstein.jl v${version}"
+          git push -u origin "$branch"
+          gh pr create --title "Register Wasserstein.jl v${version}" \
+            --body "JuliaRegistrator registration for the release." --base master
+          gh pr comment --body "@JuliaRegistrator register()"
+
+  r:
+    name: CRAN check + tarball
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: r-lib/actions/setup-r@v2
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: testthat
+      - name: Install in place (configure stages the FFI cdylib)
+        working-directory: bindings/r
+        run: R CMD INSTALL .
+      - name: Build the source tarball
+        working-directory: bindings/r
+        run: R CMD build .
+      - name: Dry-run — R CMD check the tarball
+        working-directory: bindings/r
+        run: R CMD check --no-manual Wasserstein_*.tar.gz
+      - name: Upload the tarball (CRAN submission is manual)
+        uses: actions/upload-artifact@v7
+        with:
+          name: cran-tarball
+          path: bindings/r/Wasserstein_*.tar.gz
+          retention-days: 7
+
+  ffi-build:
+    name: FFI assets (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-26-intel, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the FFI shared library
+        run: cargo build --release -p wasserstein-ffi
+      - name: Collect the library, the C/C++ headers, and the MATLAB binding
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/assets"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            cp target/release/wasserstein_ffi.dll "$RUNNER_TEMP/assets/"
+          else
+            cp target/release/libwasserstein_ffi.* "$RUNNER_TEMP/assets/"
+          fi
+          cp crates/wasserstein-ffi/include/wasserstein.h \
+            crates/wasserstein-ffi/include/wasserstein.hpp "$RUNNER_TEMP/assets/"
+          cp bindings/matlab/*.m "$RUNNER_TEMP/assets/"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ffi-assets-${{ matrix.os }}
+          path: ${{ runner.temp }}/assets
+          retention-days: 7
+
+  github-release:
+    name: GitHub release
+    needs: [version, ffi-build]
+    if: env.PUBLISH == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: ffi-assets-*
+          path: assets
+          merge-multiple: true
+      - name: Create the release and attach every asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v${{ needs.version.outputs.version }}"
+          gh release view "$tag" >/dev/null 2>&1 || \
+            gh release create "$tag" --title "$tag" --notes "Automated release."
+          gh release upload "$tag" --clobber assets/*

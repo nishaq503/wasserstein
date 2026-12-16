@@ -1,0 +1,14 @@
+{
+  "name": "wasserstein",
+  "version": "0.1.0",
+  "description": "Kantorovich–Wasserstein distance between 1D histograms via min-cost max-flow, compiled to WebAssembly.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nishaq503/wasserstein.git",
+    "directory": "crates/wasserstein-wasm"
+  },
+  "license": "MIT",
+  "files": [
+    "dist"
+  ]
+}
