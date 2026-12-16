@@ -3,7 +3,8 @@ name = "wasserstein-ffi"
 description = "C ABI bindings for the wasserstein core crate, for Julia, R, MATLAB, WASM, and C/C++ consumers."
 publish = false
 
-version = { workspace = true }
+# Independent per-artifact version (ADR-0004): do not inherit a shared one.
+version = "0.1.0"
 authors = { workspace = true }
 repository = { workspace = true }
 license = { workspace = true }

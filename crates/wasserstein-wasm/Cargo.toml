@@ -3,7 +3,8 @@ name = "wasserstein-wasm"
 description = "wasm-bindgen binding of the Kantorovich-Wasserstein distance over the wasserstein core."
 publish = false
 
-version = { workspace = true }
+# Independent per-artifact version (ADR-0004): do not inherit a shared one.
+version = "0.1.0"
 authors = { workspace = true }
 repository = { workspace = true }
 license = { workspace = true }

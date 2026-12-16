@@ -3,7 +3,8 @@ name = "wasserstein-python"
 description = "Python bindings for the wasserstein core crate, built with PyO3 and maturin."
 publish = false
 
-version = { workspace = true }
+# Independent per-artifact version (ADR-0004): do not inherit a shared one.
+version = "0.1.0"
 authors = { workspace = true }
 repository = { workspace = true }
 license = { workspace = true }

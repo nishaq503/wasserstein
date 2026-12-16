@@ -18,6 +18,22 @@ run 49928810391). Before flipping, complete the one-time trusted-publisher
 setups on crates.io, PyPI, and npm (publisher = this repository, workflow =
 `release.yml`); tracked under issues #9–#13.
 
+## Versioning (independent per-artifact, ADR-0004)
+
+- **Workspace dependency must track the local core version**: the root
+  `[workspace.dependencies]` entry `wasserstein = { version = "0.1.0",
+  path = "crates/wasserstein" }` requires the local core's version to
+  satisfy `^0.1.0`; cargo rejects the workspace otherwise. The first core
+  bump past 0.1.x must update that range in the same commit (published
+  bindings keep their old range — that is the point of independent
+  versions). *Revisit when the core first moves past 0.1.x* (then decide:
+  widen the range, or give each binding its own dependency override).
+- **Single-tag release workflow**: `release.yml` triggers on one `v*` tag
+  and publishes every artifact in one run; an artifact that needs a
+  re-release while the others stay put has no trigger. *Revisit when one
+  artifact must re-release independently* (then: per-artifact tags or a
+  `workflow_dispatch` input selecting targets).
+
 ## Metrics beyond Kantorovich–Wasserstein
 
 - **Sinkhorn divergence / entropic regularization**: approximate optimal

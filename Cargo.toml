@@ -3,7 +3,9 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.0"
+# No shared version: every artifact versions independently (ADR-0004), so
+# each member declares its own `version`. The core crate's version is the
+# reference for the `wasserstein` workspace dependency below.
 authors = ["Najib Ishaq <nishaq@my.uri.edu>"]
 repository = "https://github.com/nishaq503/wasserstein"
 license = "MIT"

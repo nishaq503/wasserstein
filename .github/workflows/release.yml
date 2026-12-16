@@ -50,8 +50,10 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "version=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
           else
-            # Manual run without a tag: fall back to the workspace version.
-            echo "version=$(awk -F'"' '/^version = "/ {print $2; exit}' Cargo.toml)" >> "$GITHUB_OUTPUT"
+            # Manual run without a tag: fall back to the core crate's version.
+            # (Artifacts version independently — ADR-0004 — so this is only
+            # the release tag's name, not a version stamped onto artifacts.)
+            echo "version=$(awk -F'"' '/^version = "/ {print $2; exit}' crates/wasserstein/Cargo.toml)" >> "$GITHUB_OUTPUT"
           fi
 
   rust:
@@ -141,7 +143,6 @@ jobs:
 
   npm:
     name: npm
-    needs: [version]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -169,10 +170,6 @@ jobs:
           cargo build -p wasserstein-wasm --target wasm32-unknown-unknown --release
           wasm-bindgen --target nodejs --out-dir crates/wasserstein-wasm/dist \
             target/wasm32-unknown-unknown/release/wasserstein_wasm.wasm
-      - name: Sync the package version with the release
-        run: |
-          cd crates/wasserstein-wasm
-          npm version "${{ needs.version.outputs.version }}" --no-git-tag-version --allow-same-version
       - name: Dry-run the publish
         run: cd crates/wasserstein-wasm && npm publish --dry-run
       - name: Publish
@@ -181,7 +178,6 @@ jobs:
 
   julia:
     name: Julia registry
-    needs: [version]
     runs-on: ubuntu-latest
     env:
       JULIA_PKG_SERVER_REGISTRY_PREFERENCE: conservative
@@ -204,16 +200,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          version="${{ needs.version.outputs.version }}"
-          branch="register/v${version}"
+          # Independent versioning (ADR-0004): register the version that
+          # Project.toml already carries; the tag's version is not stamped on.
+          version=$(awk -F'"' '/^version = "/ {print $2; exit}' bindings/julia/Project.toml)
+          branch="register/wasserstein-jl-v${version}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
-          sed -i "s/^version = \"[^\"]*\"/version = \"${version}\"/" bindings/julia/Project.toml
-          git commit -am "Register Wasserstein.jl v${version}"
+          # The version may already be correct; JuliaRegistrator only needs a
+          # commit on the branch to attach to.
+          git commit --allow-empty -m "Register Wasserstein.jl v${version}"
           git push -u origin "$branch"
           gh pr create --title "Register Wasserstein.jl v${version}" \
-            --body "JuliaRegistrator registration for the release." --base master
+            --body "JuliaRegistrator registration." --base master
           gh pr comment --body "@JuliaRegistrator register()"
 
   r:
