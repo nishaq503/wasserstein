@@ -61,19 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-latest
-            optional: false
-          - os: macos-26-intel
-            optional: false
-          - os: windows-latest
-            optional: false
-          # Hosted macOS arm64 is capacity-constrained (long queues, jobs
-          # cancelled unacquired); this leg is best-effort and never gates
-          # the run's conclusion.
-          - os: macos-latest
-            optional: true
-    continue-on-error: ${{ matrix.optional }}
+        os: [ubuntu-latest, macos-26-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

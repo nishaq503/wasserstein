@@ -1,0 +1,47 @@
+# Optional macOS arm64 wheel build. Hosted macOS arm64 runners are
+# capacity-constrained (long queues; GitHub cancels jobs unacquired), and a
+# cancelled job taints its run's conclusion even with continue-on-error, so
+# this leg lives in its own workflow: the main CI conclusion never depends
+# on it.
+
+name: macOS arm64 (optional)
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  wheels:
+    name: Python wheels (macos-latest)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+      - name: Build wheels (abi3, one per platform)
+        uses: PyO3/maturin-action@v1
+        with:
+          working-directory: crates/wasserstein-python
+          args: --release --out dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-macos-latest
+          path: crates/wasserstein-python/dist
+          retention-days: 1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Smoke-test the wheel
+        shell: bash
+        run: |
+          uv venv -q
+          uv pip install -q crates/wasserstein-python/dist/*.whl numpy
+          uv run --no-project python - <<'EOF'
+          import numpy as np
+          import wasserstein
+
+          left = np.array([2.0, 1.0, 0.0, 0.0, 3.0, 0.0, 4.0])
+          right = np.array([0.0, 5.0, 3.0, 0.0, 2.0, 0.0, 0.0])
+          assert abs(wasserstein.wasserstein(left, right) - 22.0) < 1e-9
+          EOF
