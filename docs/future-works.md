@@ -73,9 +73,13 @@ design (see `docs/adr/` for what was decided instead).
 - **Hosted macOS runner capacity**: the CI macOS wheel leg runs on
   `macos-26-intel` because hosted macOS arm64 runners are capacity-
   constrained (jobs queue 10-15 min and GitHub cancels them unacquired),
-  so the macOS wheel is x86_64 and verifies the build only. *Revisit if*
-  M4 publishing resumes (arm64 wheels become required) or the x64 pool
-  also gets constrained (then: self-hosted arm64 Mac, or accept the queue).
+  so the macOS wheel is x86_64 and verifies the build only. A best-effort
+  arm64 leg runs in `macos-arm64.yml` and is usually cancelled unacquired;
+  a cancelled job taints its own run's conclusion even with
+  `continue-on-error`, which is why it lives outside the main workflow.
+  *Revisit if* M4 publishing resumes (arm64 wheels become required) or the
+  x64 pool also gets constrained (then: self-hosted arm64 Mac, or accept
+  the queue).
 - **Julia install needs a Rust toolchain**: `Pkg.add("Wasserstein")` compiles
   the cdylib from source (`deps/build.jl`, cargo on PATH); prebuilt artifacts
   would remove that requirement. *Revisit if* BinaryBuilder JLL prebuilts
