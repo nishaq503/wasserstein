@@ -33,3 +33,22 @@ rebuilds and fails on any diff, so the header cannot drift from the ABI.
 error-string guard, `wasserstein::error` exceptions carrying the status,
 `histogram` value type). Rust integration tests cover the ABI surface; C and
 C++ smoke tests run in the `ffi-smoke` CI job.
+
+## Implementation (M4)
+
+The binding landed as `wasserstein-python` (PyO3 0.30 + maturin): a single
+`wasserstein.wasserstein(left, right) -> float` function taking float64
+numpy arrays of arbitrary dimensionality. PyO3 0.30 dropped its `ndarray`
+feature, so the zero-copy interop uses the `numpy` crate instead — the same
+goal (direct Rust↔numpy binding, no C-ABI marshalling) with the feature
+that replaced it: `PyReadonlyArrayDyn<'_, f64>` extraction checks
+`PyArray_Check` and dtype equivalence, and the borrow-checked `as_array()`
+view reads the buffer through its strides, so non-contiguous layouts work
+with no copy. Core errors map to language-native exceptions: `ValueError`
+(shape mismatch, unbalanced transport), `TypeError` (non-float64 or
+non-array input), `RuntimeError` (solver failure); the solver runs with the
+GIL released. Packaging: maturin with `abi3-py310`, so one wheel per
+platform covers Python ≥ 3.10; `numpy` is a runtime dependency because the
+`numpy` crate imports it on first use. Development and CI use `uv`
+(`uv sync`, `uv run pytest`); CI builds the abi3 wheels for manylinux,
+macOS, and Windows with maturin-action and smoke-tests each one.

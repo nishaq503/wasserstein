@@ -59,3 +59,14 @@ design (see `docs/adr/` for what was decided instead).
   `include/wasserstein.h` on every build; concurrent cargo builds can race
   on it, and the header is only as fresh as the last build. *Revisit if*
   packaging or parallel builds misbehave.
+- **numpy crate / ndarray version coupling**: the Python binding reads
+  histograms through `numpy`-crate views; numpy 0.30 supports
+  `ndarray >= 0.15, <= 0.17` while the workspace pins `ndarray = "0.17"`.
+  A workspace bump to ndarray 0.18 will type-mismatch at the binding
+  boundary until the numpy crate widens its range. *Revisit if* the
+  workspace's ndarray version leaves the numpy crate's supported range.
+- **uv editable staleness**: `uv sync` builds the extension once; later
+  Rust source changes are not picked up until
+  `uv sync --reinstall-package wasserstein` (or `maturin develop`).
+  *Revisit if* this keeps tripping up contributors (e.g., add a wrapper
+  task, or uv gains source-change detection for editable builds).
