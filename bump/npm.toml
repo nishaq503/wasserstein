@@ -12,3 +12,10 @@ message = "chore: bump wasserstein (npm) to {new_version}"
 filename = "crates/wasserstein-wasm/package.json"
 search = '"version": "{current_version}"'
 replace = '"version": "{new_version}"'
+
+# The tool does not modify an explicitly passed --config-file, so the
+# config rewrites its own current_version through a regular files entry.
+[[tool.bumpversion.files]]
+filename = "bump/npm.toml"
+search = 'current_version = "{current_version}"'
+replace = 'current_version = "{new_version}"'

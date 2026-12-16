@@ -11,3 +11,10 @@ message = "chore: bump Wasserstein (R) to {new_version}"
 filename = "bindings/r/DESCRIPTION"
 search = "Version: {current_version}"
 replace = "Version: {new_version}"
+
+# The tool does not modify an explicitly passed --config-file, so the
+# config rewrites its own current_version through a regular files entry.
+[[tool.bumpversion.files]]
+filename = "bump/r.toml"
+search = 'current_version = "{current_version}"'
+replace = 'current_version = "{new_version}"'
