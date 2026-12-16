@@ -7,48 +7,22 @@
 //! # Example
 //!
 //! ```
-//! use wasserstein::wasserstein::wasserstein_1d;
+//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! use ndarray::{arr1, IxDyn};
+//! use wasserstein::wasserstein::wasserstein;
 //!
-//! let left = [2, 1, 0, 0, 3, 0, 4];
-//! let right = [0, 5, 3, 0, 2, 0, 0];
-//! assert_eq!(wasserstein_1d(&left, &right), Ok(22));
+//! let left = arr1(&[2.0, 1.0, 0.0, 0.0, 3.0, 0.0, 4.0]);
+//! let right = arr1(&[0.0, 5.0, 3.0, 0.0, 2.0, 0.0, 0.0]);
+//! let distance = wasserstein(
+//!     left.view().into_dimensionality::<IxDyn>()?,
+//!     right.view().into_dimensionality::<IxDyn>()?,
+//! )?;
+//! assert!((distance - 22.0).abs() < 1e-9);
+//! # Ok(())
+//! # }
 //! ```
 
 pub mod error;
-pub mod graph;
+mod graph;
+mod solver;
 pub mod wasserstein;
-
-#[cfg(test)]
-mod tests {
-    use ndarray::prelude::*;
-
-    use crate::wasserstein::{wasserstein_1d, wasserstein_2d};
-
-    #[test]
-    fn test_wasserstein_1d() {
-        let left = vec![2, 1, 0, 0, 3, 0, 4];
-        let right = vec![0, 5, 3, 0, 2, 0, 0];
-        assert_eq!(wasserstein_1d(&left, &right), Ok(22));
-    }
-
-    #[test]
-    fn test_wasserstein_2d() {
-        let left = array![
-            [2, 1, 0, 0, 3, 0, 4],
-            [2, 1, 0, 0, 3, 0, 4],
-            [2, 1, 0, 0, 3, 0, 4],
-            [2, 1, 0, 0, 3, 0, 4],
-        ];
-        let right = array![
-            [0, 5, 3, 0, 2, 0, 0],
-            [0, 5, 3, 0, 2, 0, 0],
-            [0, 5, 3, 0, 2, 0, 0],
-            [0, 5, 3, 0, 2, 0, 0],
-        ];
-        assert_eq!(wasserstein_2d(&left, &right), Ok(88));
-
-        let left = array![[3, 0, 0], [0, 0, 0], [0, 0, 0]];
-        let right = array![[0, 0, 0], [0, 0, 0], [0, 0, 3]];
-        assert_eq!(wasserstein_2d(&left, &right), Ok(12));
-    }
-}

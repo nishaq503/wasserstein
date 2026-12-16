@@ -8,5 +8,6 @@ fn main() {
         .opt_level(3)
         .cpp(true)
         .compile("libwasserstein.a");
+    println!("cargo:rerun-if-changed=mcmf.cpp");
     println!("cargo:rerun-if-changed=lemon");
 }

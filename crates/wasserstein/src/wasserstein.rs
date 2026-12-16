@@ -1,162 +1,131 @@
 //! Wasserstein distance between histograms via min-cost max-flow.
 
-use ndarray::Array2;
+use ndarray::ArrayViewD;
 
 use crate::error::WassersteinError;
 use crate::graph::{Edge, Graph, Vertex};
+use crate::solver::{LemonSolver, Solver};
 
-/// Computes the 1D Wasserstein distance between two equal-length
-/// supply/demand histograms.
+/// Computes the Kantorovich–Wasserstein distance between two histograms
+/// of arbitrary dimensionality.
 ///
-/// Models the histograms as a flow network and solves it with the
-/// min-cost max-flow algorithm.
+/// Builds the (d+1)-partite flow network of Auricchio, Bassetti, Gualandi &
+/// Veneroni for the two d-dimensional histograms — the min-cost max-flow on
+/// that network equals the distance — and solves it with the crate's
+/// default min-cost flow solver. The 1D case is the bipartite graph; the
+/// 2D case is the three-layer network.
 ///
 /// # Errors
 ///
 /// Returns [`WassersteinError::ShapeMismatch`] if the histograms have
-/// different lengths, [`WassersteinError::SupplyOverflow`] if the total
-/// supply exceeds `i32::MAX`, or [`WassersteinError::Unbalanced`] if supply
-/// does not equal demand.
-pub fn wasserstein_1d(left: &[u64], right: &[u64]) -> Result<usize, WassersteinError> {
-    let total_supply: u64 = left.iter().sum();
-    let total_demand: u64 = right.iter().sum();
+/// different shapes, [`WassersteinError::Unbalanced`] if total supply does
+/// not equal total demand, or [`WassersteinError::SolverFailure`] if the
+/// solver fails.
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "ArrayViewD is a Copy view; by-value is the idiomatic way to pass ndarray views"
+)]
+pub fn wasserstein(
+    left: ArrayViewD<'_, f64>,
+    right: ArrayViewD<'_, f64>,
+) -> Result<f64, WassersteinError> {
+    let dims = left.shape();
+    if dims != right.shape() {
+        return Err(WassersteinError::ShapeMismatch {
+            left: dims.to_vec(),
+            right: right.shape().to_vec(),
+        });
+    }
 
-    if left.len() != right.len() {
-        Err(WassersteinError::ShapeMismatch {
-            left: vec![left.len()],
-            right: vec![right.len()],
-        })
-    } else if total_supply > i32::MAX as u64 {
-        Err(WassersteinError::SupplyOverflow {
-            supply: total_supply,
-        })
-    } else if total_supply != total_demand {
-        Err(WassersteinError::Unbalanced {
+    let d = dims.len();
+    let num_cells: usize = dims.iter().product();
+    let total_supply: f64 = left.iter().sum();
+    let total_demand: f64 = right.iter().sum();
+
+    // Float sums of the same multiset of masses can differ by rounding;
+    // compare with a relative tolerance scaled by the number of cells.
+    let cell_count = num_cells.max(1) as f64;
+    let tolerance = f64::EPSILON * cell_count * total_supply.abs().max(total_demand.abs());
+    if (total_supply - total_demand).abs() > tolerance {
+        return Err(WassersteinError::Unbalanced {
             supply: total_supply,
             demand: total_demand,
-        })
-    } else {
-        let left_vertices: Vec<Vertex> = left
-            .iter()
-            .enumerate()
-            .map(|(i, &v)| Vertex {
-                index: i,
-                coordinates: (i, 0),
-                supply: v as i64,
-            })
-            .collect();
-        let mut right_vertices: Vec<Vertex> = right
-            .iter()
-            .enumerate()
-            .map(|(i, &v)| Vertex {
-                index: i + left.len(),
-                coordinates: (i, 0),
-                supply: -(v as i64),
-            })
-            .collect();
-
-        let mut edges: Vec<Edge> = Vec::new();
-        for &l in &left_vertices {
-            for &r in &right_vertices {
-                edges.push(Edge::new(l, r));
-            }
-        }
-
-        let mut vertices = left_vertices;
-        vertices.append(&mut right_vertices);
-        let mut graph = Graph {
-            vertices,
-            edges,
-            max_capacity: total_supply as usize,
-        };
-        graph.mcmf()
+        });
     }
+    if d == 0 || num_cells == 0 {
+        // Scalar histograms: a single cell, zero ground cost. Empty grids:
+        // no mass to move.
+        return Ok(0.0);
+    }
+
+    let mut graph = build_network(&left, &right, total_supply);
+    LemonSolver.solve(&mut graph)
 }
 
-/// Computes the 2D Wasserstein distance between two equal-shaped
-/// histograms.
+/// Builds the (d+1)-partite flow network for two histograms over the
+/// shared grid.
 ///
-/// Builds a three-layer flow network (sources, middles, sinks) and solves
-/// it with the min-cost max-flow algorithm.
-///
-/// # Errors
-///
-/// Returns [`WassersteinError::ShapeMismatch`] if the histograms have
-/// different shapes, [`WassersteinError::SupplyOverflow`] if the total
-/// supply exceeds `i32::MAX`, or [`WassersteinError::Unbalanced`] if supply
-/// does not equal demand.
-///
-/// # Panics
-///
-/// Panics if the histogram grid dimensions cannot index into the vertex
-/// list built from the same dimensions.
-pub fn wasserstein_2d(left: &Array2<u64>, right: &Array2<u64>) -> Result<usize, WassersteinError> {
-    let total_supply: u64 = left.iter().sum();
-    let total_demand: u64 = right.iter().sum();
+/// Layer 0 holds the sources (+supply), layer d the sinks (-demand), and
+/// each intermediate layer k holds transshipment vertices that keep the
+/// first d-k grid coordinates and have shifted the last k. Every edge
+/// shifts exactly one coordinate, so a source-to-sink path costs exactly
+/// the Manhattan distance between the two cells.
+fn build_network(
+    left: &ArrayViewD<'_, f64>,
+    right: &ArrayViewD<'_, f64>,
+    total_supply: f64,
+) -> Graph {
+    let dims = left.shape();
+    let d = dims.len();
+    let num_cells: usize = dims.iter().product();
 
-    if left.shape() != right.shape() {
-        Err(WassersteinError::ShapeMismatch {
-            left: left.shape().to_vec(),
-            right: right.shape().to_vec(),
-        })
-    } else if total_supply > i32::MAX as u64 {
-        Err(WassersteinError::SupplyOverflow {
-            supply: total_supply,
-        })
-    } else if total_supply != total_demand {
-        Err(WassersteinError::Unbalanced {
-            supply: total_supply,
-            demand: total_demand,
-        })
-    } else {
-        let (n, m) = (left.shape()[0], left.shape()[1]);
-        let num_bins = n * m;
+    // Row-major strides over the shared grid.
+    let mut strides = vec![0_usize; d];
+    let mut stride = 1_usize;
+    for k in (0..d).rev() {
+        strides[k] = stride;
+        stride *= dims[k];
+    }
 
-        // Layer layout: index = layer * num_bins + m * row + column.
-        // Layer 0 = sources, layer 1 = middles, layer 2 = sinks.
-        let mut vertices = vec![];
-        for l in 0..3 {
-            for i in 0..n {
-                for j in 0..m {
-                    let index = l * num_bins + m * i + j;
-                    let supply = if l == 0 {
-                        left[[i, j]] as i64
-                    } else if l == 2 {
-                        -(right[[i, j]] as i64)
-                    } else {
-                        0
-                    };
-                    vertices.push(Vertex {
-                        index,
-                        supply,
-                        coordinates: (i, j),
-                    });
-                }
+    // Vertex position = layer * num_cells + flat cell index. Layer 0 holds
+    // the sources (+supply), layer d the sinks (-demand); the intermediate
+    // layers are zero-supply transshipment vertices.
+    let mut vertices = Vec::with_capacity((d + 1) * num_cells);
+    for &mass in left {
+        vertices.push(Vertex { supply: mass });
+    }
+    vertices.extend((0..(d - 1) * num_cells).map(|_| Vertex { supply: 0.0 }));
+    for &mass in right {
+        vertices.push(Vertex { supply: -mass });
+    }
+
+    // Transition from layer k-1 to layer k shifts coordinate d-k, so each
+    // edge changes a single coordinate and costs that coordinate's
+    // absolute difference.
+    let mut edges = Vec::with_capacity(num_cells * dims.iter().sum::<usize>());
+    for layer in 1..=d {
+        let coord = d - layer;
+        let dim = dims[coord];
+        let step = strides[coord];
+        let from = (layer - 1) * num_cells;
+        let to = layer * num_cells;
+        for flat in 0..num_cells {
+            let value = (flat / step) % dim;
+            let base = flat - value * step;
+            for next in 0..dim {
+                edges.push(Edge {
+                    left: from + flat,
+                    right: to + base + next * step,
+                    cost: value.abs_diff(next) as f64,
+                    flow: 0.0,
+                });
             }
         }
+    }
 
-        // Edge construction mirrors the layer layout:
-        // source (i, j) -> middle (i, k) for all k, and
-        // middle (i, j) -> sink (k, j) for all k.
-        let mut edges = vec![];
-        for i in 0..n {
-            for j in 0..m {
-                let source = vertices[m * i + j];
-                let middle = vertices[num_bins + m * i + j];
-                for k in 0..m {
-                    edges.push(Edge::new(source, vertices[num_bins + m * i + k]));
-                }
-                for k in 0..n {
-                    edges.push(Edge::new(middle, vertices[2 * num_bins + m * k + j]));
-                }
-            }
-        }
-
-        let mut graph = Graph {
-            vertices,
-            edges,
-            max_capacity: total_supply as usize,
-        };
-        graph.mcmf()
+    Graph {
+        vertices,
+        edges,
+        max_capacity: total_supply,
     }
 }

@@ -19,3 +19,10 @@ drop-in replacement instead of a prerequisite for the restructure.
 Consumer builds need a C++ toolchain until the port lands (cc/maturin handle
 it). The i32 clamping in `graph.rs` and float support become Solver-boundary
 concerns, not FFI concerns.
+
+## Implementation (M2)
+
+The boundary landed as a crate-internal `Solver` trait with `LemonSolver` as
+the default implementation (`crates/wasserstein/src/solver.rs`); LEMON now runs
+on `f64` (`min_cost_max_flow_f64`) and the i32 clamping is gone. The pure-Rust
+port replaces `LemonSolver` without touching the network construction.
