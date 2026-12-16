@@ -154,3 +154,11 @@ dmypy.json
 *.pdf
 .idea
 cmake-build-debug
+
+#################################################################
+# Julia.
+#################################################################
+
+# Pkg-generated manifest for the bindings/julia package; its only
+# dependencies are stdlib, so there is nothing to pin.
+bindings/julia/Manifest.toml
