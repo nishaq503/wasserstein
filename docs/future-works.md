@@ -3,6 +3,21 @@
 Deferred features and optimizations, recorded during the 2026-12 modernization
 design (see `docs/adr/` for what was decided instead).
 
+## Publishing switch
+
+Every publish target (crates.io, PyPI, npm, Julia, the CRAN tarball, and the
+GitHub release assets) dry-runs only until the repository variable `PUBLISH`
+is flipped — one flip takes all targets live at once:
+
+```sh
+gh variable set PUBLISH --body true    # revert: --body false
+```
+
+Mechanics live in `.github/workflows/release.yml` (verified in dry-run mode,
+run 49928810391). Before flipping, complete the one-time trusted-publisher
+setups on crates.io, PyPI, and npm (publisher = this repository, workflow =
+`release.yml`); tracked under issues #9–#13.
+
 ## Metrics beyond Kantorovich–Wasserstein
 
 - **Sinkhorn divergence / entropic regularization**: approximate optimal
