@@ -1,0 +1,19 @@
+# Version config for the wasserstein-ffi crate (ADR-0004: independent
+# per-artifact versions). Bump from the repo root:
+#   bumpversion --config-file bump/ffi.toml patch
+#
+# The C ABI is stable within a major version (ADR-0004): a breaking ABI
+# change is a major bump here.
+[tool.bumpversion]
+current_version = "0.1.0"
+commit = true
+tag = false
+message = "chore: bump wasserstein-ffi to {new_version}"
+
+pre_commit_hooks = ["cargo metadata --offline --format-version 1 > /dev/null"]
+additional_files = ["Cargo.lock"]
+
+[[tool.bumpversion.files]]
+filename = "crates/wasserstein-ffi/Cargo.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'

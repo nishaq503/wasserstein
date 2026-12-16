@@ -1,0 +1,28 @@
+# prek configuration (prek-native format; see https://prek.j178.dev).
+#
+# Fast feedback only: fmt + clippy on commit. Tests and the rest of the
+# AGENTS.md definition-of-done stay in CI; this hook keeps the commit loop
+# short. All hooks are local: the cargo commands are repo-specific and there
+# is no external repo revision to pin.
+exclude = "^target/"
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "cargo-fmt"
+name = "cargo fmt"
+language = "system"
+entry = "cargo fmt --all -- --check"
+types = ["rust"]
+pass_filenames = false
+
+[[repos.hooks]]
+id = "cargo-clippy"
+name = "cargo clippy (workspace)"
+language = "system"
+entry = "cargo clippy --workspace --all-targets -- -D warnings"
+# A files regex instead of types: the "toml" type does not match manifests
+# under prek's identify, and clippy must re-run when dependencies change.
+files = '\.(rs|toml)$'
+pass_filenames = false

@@ -1,0 +1,22 @@
+# Version config for the Python artifact (ADR-0004). The PyO3 crate and its
+# PyPI distribution move together: one config, two manifests. Bump from the
+# repo root:
+#   bumpversion --config-file bump/python.toml patch
+[tool.bumpversion]
+current_version = "0.1.0"
+commit = true
+tag = false
+message = "chore: bump wasserstein (python) to {new_version}"
+
+pre_commit_hooks = ["cargo metadata --offline --format-version 1 > /dev/null"]
+additional_files = ["Cargo.lock"]
+
+[[tool.bumpversion.files]]
+filename = "crates/wasserstein-python/Cargo.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "crates/wasserstein-python/pyproject.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'

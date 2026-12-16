@@ -1,0 +1,14 @@
+# Version config for the npm package (ADR-0004: independent per-artifact
+# versions; separate from the wasm crate's own version). Bump from the repo
+# root:
+#   bumpversion --config-file bump/npm.toml patch
+[tool.bumpversion]
+current_version = "0.1.0"
+commit = true
+tag = false
+message = "chore: bump wasserstein (npm) to {new_version}"
+
+[[tool.bumpversion.files]]
+filename = "crates/wasserstein-wasm/package.json"
+search = '"version": "{current_version}"'
+replace = '"version": "{new_version}"'

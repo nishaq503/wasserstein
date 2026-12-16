@@ -1,0 +1,17 @@
+# Version config for Wasserstein.jl (ADR-0004: independent per-artifact
+# versions). Bump from the repo root:
+#   bumpversion --config-file bump/wasserstein-jl.toml patch
+#
+# The release workflow registers whatever version Project.toml carries
+# (release.yml, "Register via JuliaRegistrator"); the git tag for the
+# registration is manual (#16's single-tag workflow).
+[tool.bumpversion]
+current_version = "0.1.0"
+commit = true
+tag = false
+message = "chore: bump Wasserstein.jl to {new_version}"
+
+[[tool.bumpversion.files]]
+filename = "bindings/julia/Project.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'

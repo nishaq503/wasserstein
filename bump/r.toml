@@ -1,0 +1,13 @@
+# Version config for the Wasserstein R package (ADR-0004: independent
+# per-artifact versions). Bump from the repo root:
+#   bumpversion --config-file bump/r.toml patch
+[tool.bumpversion]
+current_version = "0.1.0"
+commit = true
+tag = false
+message = "chore: bump Wasserstein (R) to {new_version}"
+
+[[tool.bumpversion.files]]
+filename = "bindings/r/DESCRIPTION"
+search = "Version: {current_version}"
+replace = "Version: {new_version}"

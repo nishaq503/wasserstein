@@ -1,0 +1,16 @@
+# Version config for the wasserstein-wasm crate (ADR-0004: independent
+# per-artifact versions). Bump from the repo root:
+#   bumpversion --config-file bump/wasm.toml patch
+[tool.bumpversion]
+current_version = "0.1.0"
+commit = true
+tag = false
+message = "chore: bump wasserstein-wasm to {new_version}"
+
+pre_commit_hooks = ["cargo metadata --offline --format-version 1 > /dev/null"]
+additional_files = ["Cargo.lock"]
+
+[[tool.bumpversion.files]]
+filename = "crates/wasserstein-wasm/Cargo.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'

@@ -1,0 +1,27 @@
+# Version config for the wasserstein core crate (ADR-0004: independent
+# per-artifact versions). Bump from the repo root:
+#   bumpversion --config-file bump/wasserstein.toml patch
+#
+# The root Cargo.toml is listed too: its workspace dependency on the core
+# must always satisfy the local core version (cargo enforces this), so the
+# range travels with the bump.
+[tool.bumpversion]
+current_version = "0.1.0"
+commit = true
+tag = false
+message = "chore: bump wasserstein to {new_version}"
+
+# Keep Cargo.lock in the release commit (the documented romnn/bumpversion
+# pattern for Rust workspaces).
+pre_commit_hooks = ["cargo metadata --offline --format-version 1 > /dev/null"]
+additional_files = ["Cargo.lock"]
+
+[[tool.bumpversion.files]]
+filename = "crates/wasserstein/Cargo.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
+
+[[tool.bumpversion.files]]
+filename = "Cargo.toml"
+search = 'version = "{current_version}"'
+replace = 'version = "{new_version}"'
