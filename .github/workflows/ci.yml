@@ -176,3 +176,44 @@ jobs:
           wasm-bindgen --target nodejs --out-dir crates/wasserstein-wasm/dist \
             target/wasm32-unknown-unknown/release/wasserstein_wasm.wasm
           node crates/wasserstein-wasm/tests/node/smoke.mjs
+
+  c-cpp-docs:
+    name: C/C++ doc examples (docs/c-cpp.md)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build cdylib
+        run: cargo build -p wasserstein-ffi --release
+      - name: Compile and run the documented examples
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/docex"
+          awk -v DIR="$RUNNER_TEMP/docex" '
+            /^```c$/   { cn++; file = (DIR "/c" cn ".c");     f = 1; next }
+            /^```cpp$/ { pn++; file = (DIR "/cpp" pn ".cpp"); f = 1; next }
+            /^```$/    { f = 0; next }
+            f          { print > file }
+          ' docs/c-cpp.md
+          ran=0
+          for src in "$RUNNER_TEMP"/docex/c*.c; do
+            [ -e "$src" ] || continue
+            grep -qE '\bmain[[:space:]]*\(' "$src" || continue
+            cc -Wall -Werror -std=c11 -Icrates/wasserstein-ffi/include "$src" \
+              -Ltarget/release -lwasserstein_ffi -lm \
+              -Wl,-rpath,"$PWD/target/release" -o "$src.out"
+            "$src.out"
+            ran=$((ran + 1))
+          done
+          for src in "$RUNNER_TEMP"/docex/cpp*.cpp; do
+            [ -e "$src" ] || continue
+            grep -qE '\bmain[[:space:]]*\(' "$src" || continue
+            c++ -Wall -Werror -std=c++17 -Icrates/wasserstein-ffi/include "$src" \
+              -Ltarget/release -lwasserstein_ffi \
+              -Wl,-rpath,"$PWD/target/release" -o "$src.out"
+            "$src.out"
+            ran=$((ran + 1))
+          done
+          echo "compiled and ran $ran doc example(s)"
+          test "$ran" -ge 2
