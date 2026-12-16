@@ -4,7 +4,11 @@ authors = ["Najib Ishaq <nishaq@my.uri.edu>"]
 repo = "https://github.com/nishaq503/wasserstein"
 version = "0.1.0"
 
+[deps]
+Scratch = "6c6a2e73-6563-6170-7368-637461726353"
+
 [compat]
+Scratch = "1"
 julia = "1.10"
 
 [extras]

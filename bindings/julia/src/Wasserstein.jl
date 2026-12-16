@@ -3,17 +3,20 @@ Julia binding over the `wasserstein-ffi` C ABI.
 
 [`wasserstein`](@ref) computes the Kantorovich–Wasserstein distance between
 two histograms of arbitrary dimensionality. The shared library is compiled
-by `Build.jl` at package install; see `docs/adr/0003` for the binding
+by `deps/build.jl` at package install; see `docs/adr/0003` for the binding
 strategy.
 """
 module Wasserstein
 
+using Scratch: @get_scratch!
+
 export wasserstein, WassersteinError
 
+# The installed package directory may be read-only, so the cdylib staged by
+# `deps/build.jl` lives in the package's named Scratch space (created on
+# load); the first call dlopens it.
 const _LIB = joinpath(
-    @__DIR__,
-    "..",
-    "lib",
+    @get_scratch!("wasserstein-ffi"),
     Sys.iswindows() ? "wasserstein_ffi.dll" :
     Sys.isapple() ? "libwasserstein_ffi.dylib" : "libwasserstein_ffi.so",
 )
