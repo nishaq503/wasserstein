@@ -44,6 +44,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
+      - uses: actions/checkout@v7
       - id: v
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
@@ -256,6 +257,7 @@ jobs:
       - name: Build the FFI shared library
         run: cargo build --release -p wasserstein-ffi
       - name: Collect the library, the C/C++ headers, and the MATLAB binding
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/assets"
