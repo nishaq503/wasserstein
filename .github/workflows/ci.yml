@@ -117,3 +117,18 @@ jobs:
       - name: Run the pytest suite
         working-directory: crates/wasserstein-python
         run: uv run pytest
+
+  julia:
+    name: Julia (Pkg.test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: "1.10" # LTS
+      - name: Build the cdylib and run the test suite
+        working-directory: bindings/julia
+        run: |
+          julia --project=. -e 'using Pkg; Pkg.build(); Pkg.test()'
