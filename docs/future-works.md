@@ -70,3 +70,9 @@ design (see `docs/adr/` for what was decided instead).
   `uv sync --reinstall-package wasserstein` (or `maturin develop`).
   *Revisit if* this keeps tripping up contributors (e.g., add a wrapper
   task, or uv gains source-change detection for editable builds).
+- **Hosted macOS runner capacity**: the CI macOS wheel leg runs on
+  `macos-26-intel` because hosted macOS arm64 runners are capacity-
+  constrained (jobs queue 10-15 min and GitHub cancels them unacquired),
+  so the macOS wheel is x86_64 and verifies the build only. *Revisit if*
+  M4 publishing resumes (arm64 wheels become required) or the x64 pool
+  also gets constrained (then: self-hosted arm64 Mac, or accept the queue).
