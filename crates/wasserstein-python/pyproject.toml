@@ -1,12 +1,21 @@
 [project]
-name = "wasserstein"
+# Distribution name on PyPI; the import name stays `wasserstein` (see
+# [tool.maturin] below). `wasserstein` is taken on PyPI by an unrelated
+# project; `wasserstein-distance` was free at publish time.
+name = "wasserstein-distance"
 version = "0.1.0"
 description = "Kantorovich–Wasserstein distances between multi-dimensional histograms via min-cost flow."
+readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["numpy"]
 
 [dependency-groups]
 dev = ["pytest"]
+
+[tool.maturin]
+# The distribution is `wasserstein-distance` on PyPI; the import name (and
+# the `#[pymodule]` symbol in the crate) stays `wasserstein`.
+module-name = "wasserstein"
 
 [build-system]
 requires = ["maturin>=1.0,<2"]
