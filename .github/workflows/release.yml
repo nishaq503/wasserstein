@@ -126,7 +126,7 @@ jobs:
   python-publish:
     name: PyPI publish
     needs: [version, python-build]
-    if: env.PUBLISH == 'true'
+    if: vars.PUBLISH == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v7
@@ -276,7 +276,7 @@ jobs:
   github-release:
     name: GitHub release
     needs: [version, ffi-build]
-    if: env.PUBLISH == 'true'
+    if: vars.PUBLISH == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v7
