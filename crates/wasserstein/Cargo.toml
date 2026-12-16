@@ -10,7 +10,7 @@ categories = ["algorithms", "distance"]
 publish = false
 
 # Independent per-artifact version (ADR-0004): do not inherit a shared one.
-version = "0.1.0"
+version = "0.1.1"
 authors = { workspace = true }
 repository = { workspace = true }
 license = { workspace = true }
