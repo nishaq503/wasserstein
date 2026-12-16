@@ -1,0 +1,25 @@
+[package]
+name = "wasserstein-wasm"
+description = "wasm-bindgen binding of the Kantorovich-Wasserstein distance over the wasserstein core."
+publish = false
+
+version = { workspace = true }
+authors = { workspace = true }
+repository = { workspace = true }
+license = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+
+[lib]
+# cdylib: the wasm module is the only artifact; wasm-bindgen generates the
+# JS glue from it.
+crate-type = ["cdylib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+js-sys = { workspace = true }
+ndarray = { workspace = true }
+wasm-bindgen = { workspace = true }
+wasserstein = { workspace = true }
