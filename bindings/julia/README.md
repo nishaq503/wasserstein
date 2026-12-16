@@ -17,9 +17,11 @@ C ABI of the [`wasserstein`](https://crates.io/crates/wasserstein) Rust core
 ```
 
 The package compiles the Rust core at install time (`deps/build.jl`), so a
-**Rust toolchain (cargo) must be on PATH**. The compiled library is staged in
-the package's named [Scratch](https://github.com/JuliaLang/Scratch.jl) space
-and `dlopen`ed on first use.
+**Rust toolchain (cargo) must be on PATH**. A registry install fetches the
+pinned Rust sources from the repository over the network; a development
+checkout builds from the local cargo workspace instead. The compiled library
+is staged in the package's named [Scratch](https://github.com/JuliaLang/Scratch.jl)
+space and `dlopen`ed on first use.
 
 ## Quickstart
 

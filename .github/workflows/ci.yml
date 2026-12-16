@@ -124,6 +124,28 @@ jobs:
         run: |
           julia --project=. -e 'using Pkg; Pkg.build(); Pkg.test()'
 
+  julia-standalone:
+    name: Julia (standalone registry install)
+    runs-on: ubuntu-latest
+    env:
+      JULIA_PKG_SERVER_REGISTRY_PREFERENCE: conservative
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: julia-actions/setup-julia@v3
+        with:
+          version: "1.10" # LTS
+      - uses: julia-actions/cache@v3
+      - name: Install from a copy outside the repo (registry simulation)
+        run: |
+          # A registry install lands in ~/.julia/packages/<name>/<hash>/, where
+          # the cargo workspace is absent; deps/build.jl must then fetch the
+          # pinned Rust sources via its standalone mode.
+          cp -R bindings/julia "$RUNNER_TEMP/standalone-pkg"
+          cd "$RUNNER_TEMP/standalone-pkg"
+          julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.build(); Pkg.test()'
+
   r:
     name: R bindings (R CMD check)
     runs-on: ubuntu-latest
