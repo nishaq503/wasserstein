@@ -61,7 +61,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-26-intel, windows-latest]
+        include:
+          - os: ubuntu-latest
+            optional: false
+          - os: macos-26-intel
+            optional: false
+          - os: windows-latest
+            optional: false
+          # Hosted macOS arm64 is capacity-constrained (long queues, jobs
+          # cancelled unacquired); this leg is best-effort and never gates
+          # the run's conclusion.
+          - os: macos-latest
+            optional: true
+    continue-on-error: ${{ matrix.optional }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -75,7 +87,7 @@ jobs:
         with:
           name: wheels-${{ matrix.os }}
           path: crates/wasserstein-python/dist
-      - uses: astral-sh/setup-uv@v10.4.2
+          retention-days: 1
       - name: Smoke-test the wheel
         shell: bash
         run: |
