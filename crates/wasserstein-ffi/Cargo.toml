@@ -1,0 +1,19 @@
+[package]
+name = "wasserstein-ffi"
+description = "C ABI bindings for the wasserstein core crate, for Julia, R, MATLAB, WASM, and C/C++ consumers."
+publish = false
+
+version = { workspace = true }
+authors = { workspace = true }
+repository = { workspace = true }
+license = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+
+[lib]
+crate-type = ["cdylib"]
+
+[lints]
+workspace = true
+
+[dependencies]

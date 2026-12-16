@@ -1,0 +1,19 @@
+[package]
+name = "wasserstein-python"
+description = "Python bindings for the wasserstein core crate, built with PyO3 and maturin."
+publish = false
+
+version = { workspace = true }
+authors = { workspace = true }
+repository = { workspace = true }
+license = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+
+[lib]
+crate-type = ["cdylib"]
+
+[lints]
+workspace = true
+
+[dependencies]

@@ -1,5 +1,7 @@
 //! Min-cost max-flow network structures and FFI bindings to the C++ solver.
 
+use crate::error::WassersteinError;
+
 /// A vertex in the flow network.
 ///
 /// Supplies are positive for source vertices and negative for demand
@@ -75,12 +77,12 @@ impl Graph {
     ///
     /// # Errors
     ///
-    /// Returns an error if `max_capacity` is zero.
-    pub fn new(num_vertices: usize, max_capacity: usize) -> Result<Self, String> {
+    /// Returns [`WassersteinError::ZeroCapacity`] if `max_capacity` is zero.
+    pub fn new(num_vertices: usize, max_capacity: usize) -> Result<Self, WassersteinError> {
         if max_capacity == 0 {
-            Err(format!(
-                "Need a positive max-capacity on the graph. Got {max_capacity}"
-            ))
+            Err(WassersteinError::ZeroCapacity {
+                capacity: max_capacity,
+            })
         } else {
             Ok(Self {
                 vertices: (0..num_vertices).map(Vertex::new).collect(),
@@ -94,25 +96,26 @@ impl Graph {
     ///
     /// # Errors
     ///
-    /// Returns an error if either index is out of range.
+    /// Returns [`WassersteinError::IndexOutOfRange`] if either index is out
+    /// of range.
     pub fn add_edge(
         &mut self,
         left: Vertex,
         right: Vertex,
         cost: usize,
         flow: usize,
-    ) -> Result<(), String> {
+    ) -> Result<(), WassersteinError> {
         let num_vertices = self.vertices.len();
         if left.index >= num_vertices {
-            Err(format!(
-                "left index {} is out of range {num_vertices}",
-                left.index
-            ))
+            Err(WassersteinError::IndexOutOfRange {
+                index: left.index,
+                len: num_vertices,
+            })
         } else if right.index >= num_vertices {
-            Err(format!(
-                "right index {} is out of range {num_vertices}",
-                right.index
-            ))
+            Err(WassersteinError::IndexOutOfRange {
+                index: right.index,
+                len: num_vertices,
+            })
         } else {
             self.edges.push(Edge {
                 left,
@@ -126,20 +129,48 @@ impl Graph {
 
     /// Sets the supply of `vertex`.
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// Panics if `vertex.index` is out of range.
-    pub fn designate_supply(&mut self, vertex: Vertex, supply: i64) {
-        self.vertices[vertex.index].supply = supply;
+    /// Returns [`WassersteinError::IndexOutOfRange`] if `vertex.index` is out
+    /// of range.
+    pub fn designate_supply(
+        &mut self,
+        vertex: Vertex,
+        supply: i64,
+    ) -> Result<(), WassersteinError> {
+        let len = self.vertices.len();
+        let slot =
+            self.vertices
+                .get_mut(vertex.index)
+                .ok_or(WassersteinError::IndexOutOfRange {
+                    index: vertex.index,
+                    len,
+                })?;
+        slot.supply = supply;
+        Ok(())
     }
 
     /// Sets the supply of `vertex` to the negated demand.
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// Panics if `vertex.index` is out of range.
-    pub fn designate_demand(&mut self, vertex: Vertex, demand: i64) {
-        self.vertices[vertex.index].supply = -demand;
+    /// Returns [`WassersteinError::IndexOutOfRange`] if `vertex.index` is out
+    /// of range.
+    pub fn designate_demand(
+        &mut self,
+        vertex: Vertex,
+        demand: i64,
+    ) -> Result<(), WassersteinError> {
+        let len = self.vertices.len();
+        let slot =
+            self.vertices
+                .get_mut(vertex.index)
+                .ok_or(WassersteinError::IndexOutOfRange {
+                    index: vertex.index,
+                    len,
+                })?;
+        slot.supply = -demand;
+        Ok(())
     }
 
     /// Routes the minimum-cost max-flow through the network and returns
@@ -149,11 +180,18 @@ impl Graph {
     ///
     /// # Errors
     ///
-    /// Returns an error if the solver assigns a negative flow to any edge.
-    pub fn mcmf(&mut self) -> Result<usize, String> {
+    /// Returns [`WassersteinError::NegativeFlow`] if the solver assigns a
+    /// negative flow to any edge.
+    pub fn mcmf(&mut self) -> Result<usize, WassersteinError> {
         let num_vertices = self.vertices.len() as i64;
         let num_edges = self.edges.len() as i64;
         let max_capacity = self.max_capacity as i64;
+        tracing::debug!(
+            num_vertices,
+            num_edges,
+            max_capacity,
+            "solving min-cost max-flow"
+        );
         let vertex_supplies: Vec<i64> = self
             .vertices
             .iter()
@@ -179,14 +217,15 @@ impl Graph {
         );
         for (edge, &flow) in self.edges.iter_mut().zip(edge_flows.iter()) {
             if flow < 0 {
-                return Err(format!(
-                    "found negative flow {flow} on edge {left} -> {right}",
-                    left = edge.left.index,
-                    right = edge.right.index,
-                ));
+                return Err(WassersteinError::NegativeFlow {
+                    flow,
+                    left: edge.left.index,
+                    right: edge.right.index,
+                });
             }
             edge.flow = flow as usize;
         }
+        tracing::debug!(total_cost, "min-cost max-flow solved");
         Ok(total_cost as usize)
     }
 }

@@ -5,9 +5,16 @@
 //! of Network Simplex with optimizations specific to our use case in Wasserstein distance.
 //!
 //! # Example
-//! TODO
 //!
+//! ```
+//! use wasserstein::wasserstein::wasserstein_1d;
+//!
+//! let left = [2, 1, 0, 0, 3, 0, 4];
+//! let right = [0, 5, 3, 0, 2, 0, 0];
+//! assert_eq!(wasserstein_1d(&left, &right), Ok(22));
+//! ```
 
+pub mod error;
 pub mod graph;
 pub mod wasserstein;
 

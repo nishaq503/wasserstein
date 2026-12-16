@@ -1,34 +1,25 @@
-[package]
-name = "wasserstein"
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
 version = "0.1.0"
 authors = ["Najib Ishaq <nishaq@my.uri.edu>"]
-description = "This crate provides an implementation of the Wasserstein Distance metric on multi-dimensional probability distributions."
-repository = "https://github.com/URI-ABD/wasserstein"
-keywords = ["wasserstein", "flow", "optimization"]
-categories = ["algorithms", "distance"]
+repository = "https://github.com/nishaq503/wasserstein"
 license = "MIT"
-edition = "2018"
-
-# Publishing lock.
-# When you're ready to start publishing, set publish to true
-# and update the release github action.
-publish = false
-
-[dependencies]
-ndarray = "^0.14"
-
-[build-dependencies]
-cc = "^1.0"
+edition = "2024"
+rust-version = "1.85"
 
 # ============================================
 # Lint guardrails — rust-magic-linter "maximum" preset
 # Source: https://github.com/vicnaum/rust-magic-linter
 # Enforced by CONSTITUTION.md; violations fail the build.
+# Hoisted to the workspace; members inherit via [lints] workspace = true.
 # ============================================
 
-[lints.rust]
+[workspace.lints.rust]
 # Safety - deny, not forbid: rustc 1.100 makes extern-block fns unsafe by
-# default, so the FFI boundary in src/graph.rs carries one
+# default, so the FFI boundary in crates/wasserstein/src/graph.rs carries one
 # #[expect(unsafe_code, reason = ...)] at its declaration site.
 unsafe_code = "deny"
 non_ascii_idents = "forbid"
@@ -45,10 +36,10 @@ missing_debug_implementations = "deny"
 missing_copy_implementations = "deny"
 unfulfilled_lint_expectations = "deny"
 
-[lints.rustdoc]
+[workspace.lints.rustdoc]
 all = { level = "deny", priority = -1 }
 
-[lints.clippy]
+[workspace.lints.clippy]
 # === ALL LINT GROUPS AT DENY ===
 all = { level = "deny", priority = -1 }
 pedantic = { level = "deny", priority = -1 }
@@ -94,3 +85,9 @@ cast_possible_wrap = "allow"
 
 # Nursery lints that have too many false positives
 cognitive_complexity = "allow"      # Use clippy.toml threshold instead
+
+[workspace.dependencies]
+cc = "1.14"
+ndarray = "0.17"
+thiserror = "2"
+tracing = "0.1"

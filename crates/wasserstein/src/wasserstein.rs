@@ -2,6 +2,7 @@
 
 use ndarray::Array2;
 
+use crate::error::WassersteinError;
 use crate::graph::{Edge, Graph, Vertex};
 
 /// Computes the 1D Wasserstein distance between two equal-length
@@ -12,18 +13,28 @@ use crate::graph::{Edge, Graph, Vertex};
 ///
 /// # Errors
 ///
-/// Returns an error if the histograms have different lengths, the total
-/// supply exceeds `i32::MAX`, or supply does not equal demand.
-pub fn wasserstein_1d(left: &[u64], right: &[u64]) -> Result<usize, String> {
+/// Returns [`WassersteinError::ShapeMismatch`] if the histograms have
+/// different lengths, [`WassersteinError::SupplyOverflow`] if the total
+/// supply exceeds `i32::MAX`, or [`WassersteinError::Unbalanced`] if supply
+/// does not equal demand.
+pub fn wasserstein_1d(left: &[u64], right: &[u64]) -> Result<usize, WassersteinError> {
     let total_supply: u64 = left.iter().sum();
     let total_demand: u64 = right.iter().sum();
 
     if left.len() != right.len() {
-        Err("Wasserstein is not implemented between histograms with different shapes".to_string())
+        Err(WassersteinError::ShapeMismatch {
+            left: vec![left.len()],
+            right: vec![right.len()],
+        })
     } else if total_supply > i32::MAX as u64 {
-        Err("total supply must fit in i32".to_string())
+        Err(WassersteinError::SupplyOverflow {
+            supply: total_supply,
+        })
     } else if total_supply != total_demand {
-        Err("Wasserstein is not implemented for cases where supply != demand.".to_string())
+        Err(WassersteinError::Unbalanced {
+            supply: total_supply,
+            demand: total_demand,
+        })
     } else {
         let left_vertices: Vec<Vertex> = left
             .iter()
@@ -58,8 +69,7 @@ pub fn wasserstein_1d(left: &[u64], right: &[u64]) -> Result<usize, String> {
             edges,
             max_capacity: total_supply as usize,
         };
-        let total_cost = graph.mcmf()?;
-        Ok(total_cost)
+        graph.mcmf()
     }
 }
 
@@ -71,23 +81,33 @@ pub fn wasserstein_1d(left: &[u64], right: &[u64]) -> Result<usize, String> {
 ///
 /// # Errors
 ///
-/// Returns an error if the histograms have different shapes, the total
-/// supply exceeds `i32::MAX`, or supply does not equal demand.
+/// Returns [`WassersteinError::ShapeMismatch`] if the histograms have
+/// different shapes, [`WassersteinError::SupplyOverflow`] if the total
+/// supply exceeds `i32::MAX`, or [`WassersteinError::Unbalanced`] if supply
+/// does not equal demand.
 ///
 /// # Panics
 ///
 /// Panics if the histogram grid dimensions cannot index into the vertex
 /// list built from the same dimensions.
-pub fn wasserstein_2d(left: &Array2<u64>, right: &Array2<u64>) -> Result<usize, String> {
-    let total_supply: u64 = left.sum();
-    let total_demand: u64 = right.sum();
+pub fn wasserstein_2d(left: &Array2<u64>, right: &Array2<u64>) -> Result<usize, WassersteinError> {
+    let total_supply: u64 = left.iter().sum();
+    let total_demand: u64 = right.iter().sum();
 
     if left.shape() != right.shape() {
-        Err("Wasserstein is not implemented between histograms with different shapes".to_string())
+        Err(WassersteinError::ShapeMismatch {
+            left: left.shape().to_vec(),
+            right: right.shape().to_vec(),
+        })
     } else if total_supply > i32::MAX as u64 {
-        Err("total supply must fit in i32".to_string())
+        Err(WassersteinError::SupplyOverflow {
+            supply: total_supply,
+        })
     } else if total_supply != total_demand {
-        Err("Wasserstein is not implemented for cases where supply != demand.".to_string())
+        Err(WassersteinError::Unbalanced {
+            supply: total_supply,
+            demand: total_demand,
+        })
     } else {
         let (n, m) = (left.shape()[0], left.shape()[1]);
         let num_bins = n * m;
@@ -137,7 +157,6 @@ pub fn wasserstein_2d(left: &Array2<u64>, right: &Array2<u64>) -> Result<usize, 
             edges,
             max_capacity: total_supply as usize,
         };
-        let total_cost = graph.mcmf()?;
-        Ok(total_cost)
+        graph.mcmf()
     }
 }

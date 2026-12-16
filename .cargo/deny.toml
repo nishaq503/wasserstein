@@ -26,6 +26,7 @@ allow = [
     "Zlib",
     "CC0-1.0",
     "Unlicense",
+    "Unicode-3.0",
     "MPL-2.0",          # Mozilla Public License (weak copyleft, usually OK)
 ]
 
