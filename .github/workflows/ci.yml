@@ -29,3 +29,29 @@ jobs:
           tool: cargo-deny
       - name: Deny
         run: cargo deny check
+
+  ffi-smoke:
+    name: FFI smoke tests (C/C++)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build cdylib
+        run: cargo build -p wasserstein-ffi --release
+      - name: Header drift check
+        run: git diff --exit-code -- crates/wasserstein-ffi/include
+      - name: C smoke test
+        run: |
+          cc -Wall -Werror -std=c11 -Icrates/wasserstein-ffi/include \
+            crates/wasserstein-ffi/tests/c/smoke.c \
+            -Ltarget/release -lwasserstein_ffi -lm \
+            -Wl,-rpath,"$PWD/target/release" -o /tmp/ffi_smoke_c
+          /tmp/ffi_smoke_c
+      - name: C++ smoke test
+        run: |
+          c++ -std=c++17 -Wall -Werror -Icrates/wasserstein-ffi/include \
+            crates/wasserstein-ffi/tests/cpp/smoke.cpp \
+            -Ltarget/release -lwasserstein_ffi \
+            -Wl,-rpath,"$PWD/target/release" -o /tmp/ffi_smoke_cpp
+          /tmp/ffi_smoke_cpp

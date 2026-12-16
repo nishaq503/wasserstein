@@ -91,3 +91,5 @@ cc = "1.14"
 ndarray = "0.17"
 thiserror = "2"
 tracing = "0.1"
+cbindgen = "0.29.4"
+wasserstein = { version = "0.1.0", path = "crates/wasserstein" }

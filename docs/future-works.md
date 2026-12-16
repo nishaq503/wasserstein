@@ -48,3 +48,14 @@ design (see `docs/adr/` for what was decided instead).
   distance of `0.0` when balanced — a design decision the M2 ticket did not
   specify. *Revisit if* a binding or user needs different behavior (e.g., an
   error on empty grids).
+- **Thread-local last error**: the FFI error slot is per-thread, so a
+  message never crosses between threads (M3). *Revisit if* a binding
+  (M4–M7) needs cross-thread error reporting or users report lost messages.
+- **Unversioned ABI**: the C ABI carries no runtime version symbol;
+  stability rests on the committed header and the CI drift check. *Revisit*
+  for the first ABI-breaking change, or when `bindings/` artifacts must
+  coexist with more than one library version.
+- **Header regenerated into the source tree**: `build.rs` writes
+  `include/wasserstein.h` on every build; concurrent cargo builds can race
+  on it, and the header is only as fresh as the last build. *Revisit if*
+  packaging or parallel builds misbehave.
