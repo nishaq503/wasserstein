@@ -90,3 +90,12 @@ design (see `docs/adr/` for what was decided instead).
   the package, calls fail until `Pkg.build()` reruns. *Revisit if* users
   report missing libraries after GC (then: re-stage on load, or move to Pkg
   artifacts).
+- **R install needs a Rust toolchain**: in-repo installs (devtools/remotes
+  from a checkout) compile the cdylib via `configure` (cargo on PATH); only
+  the pre-staged tarball installs without it. *Revisit if* prebuilt artifacts
+  or a CRAN binary remove the requirement.
+- **R on Windows is best-effort**: `configure.win` stages the DLL and the
+  package links against it, but Windows linking and DLL resolution are not
+  exercised in CI. *Revisit if* a Windows install fails to load (then stage
+  into the DLL-searched `libs/` directory or `dyn.load` explicitly in
+  `.onLoad`).

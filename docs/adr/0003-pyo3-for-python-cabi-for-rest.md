@@ -71,3 +71,20 @@ build process, so the path is mirrored by hand). `test/runtests.jl` mirrors
 the M2 regressions (22/88/12/20/8), error cases, and view inputs; the CI
 `julia` job pins the 1.10 LTS, builds with `Pkg.build()` (Pkg.test does not
 build), and runs `Pkg.test()`.
+
+## Implementation (M6)
+
+The R binding landed as the `Wasserstein` package in `bindings/r`: a
+`.Call` wrapper over the same M3 C ABI, with the routine registered through
+`R_registerRoutines` (the `.Call` table) and exposed with `.fixes = "C_"`.
+R arrays are column-major, so — as in the Julia binding — the wrapper passes
+the mass buffer with reversed dimensions; the Manhattan ground cost is
+invariant under that axis relabelling. Input checks (numeric, no `NA`) run in
+R, and a non-`Ok` status raises an R condition carrying the C ABI's error
+message (retrieved once from the thread-local slot and freed). Packaging
+differs from Julia's: `configure` compiles the cdylib with cargo and stages
+it with its header into `inst/lib` and `src/`, generating `src/Makevars` with
+an `$ORIGIN/../lib` rpath, so a source tarball is self-contained and installs
+without cargo; a `cleanup` script removes the generated Makevars. `testthat`
+mirrors the M2 regressions (22/88/12/20/8) and the error cases; the CI `r`
+job installs in place, builds the tarball, and runs `R CMD check`.
