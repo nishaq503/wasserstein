@@ -1,4 +1,5 @@
-extern crate cc;
+//! Build script: compiles the C++ min-cost max-flow solver (`mcmf.cpp`)
+//! into a static library linked by the `wasserstein` crate.
 
 fn main() {
     cc::Build::new()

@@ -1,0 +1,101 @@
+# ============================================
+# CARGO-DENY CONFIGURATION
+# ============================================
+# Run with: cargo deny check
+# Install with: cargo install cargo-deny
+#
+# Prevents AI agents from adding problematic dependencies
+# Schema: cargo-deny 0.22
+
+[graph]
+# Specify targets if you only build for certain platforms
+# targets = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
+
+# ============================================
+# LICENSE CHECKING
+# ============================================
+[licenses]
+# List of allowed licenses - be explicit about what your project accepts
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "CC0-1.0",
+    "Unlicense",
+    "MPL-2.0",          # Mozilla Public License (weak copyleft, usually OK)
+]
+
+# Confidence threshold for license detection
+confidence-threshold = 0.8
+
+# Clarify licenses for specific crates if needed
+# [[licenses.clarify]]
+# name = "ring"
+# expression = "MIT AND ISC AND OpenSSL"
+# license-files = [{ path = "LICENSE", hash = 0xbd0eed23 }]
+
+# ============================================
+# CRATE BANS
+# ============================================
+[bans]
+# How to handle multiple versions of the same crate
+multiple-versions = "warn"
+
+# Deny wildcard dependencies (e.g., foo = "*")
+wildcards = "deny"
+
+# Allow build dependencies to have multiple versions
+# (they don't affect runtime)
+workspace-default-features = "allow"
+external-default-features = "allow"
+
+# Highlight specific crates for review
+highlight = "all"
+
+# Skip certain crates from duplicate checking
+# skip = [{ name = "windows-sys" }]
+
+# Deny specific crates entirely
+# deny = [
+#     { name = "openssl", wrappers = ["openssl-sys"] },
+# ]
+
+# ============================================
+# SECURITY ADVISORIES
+# ============================================
+# cargo-deny 0.22: `vulnerability` was removed (vulnerability advisories
+# always fail); `unmaintained`/`unsound` take dependency scopes, not levels.
+[advisories]
+# The database of security advisories
+db-path = "~/.cargo/advisory-db"
+db-urls = ["https://github.com/rustsec/advisory-db"]
+
+# Fail on any unmaintained crate: "all" | "workspace" | "transitive" | "none"
+unmaintained = "all"
+
+# Warn about yanked crates
+yanked = "warn"
+
+# Fail on any unsound crate: "all" | "workspace" | "transitive" | "none"
+unsound = "all"
+
+# Ignore specific advisories if you've assessed the risk
+# ignore = ["RUSTSEC-2020-0071"]
+
+# ============================================
+# SOURCE CHECKING
+# ============================================
+[sources]
+# Require all crates come from an allowed registry by default
+unknown-registry = "deny"
+unknown-git = "deny"
+
+# Allowed registries (crates.io is the default when omitted; stated explicitly)
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+
+# Allow specific git sources if needed
+# allow-git = ["https://github.com/example/crate"]

@@ -1,15 +1,26 @@
+//! Wasserstein distance between histograms via min-cost max-flow.
+
 use ndarray::Array2;
 
 use crate::graph::{Edge, Graph, Vertex};
-use std::collections::HashMap;
 
-pub fn wasserstein_1d(left: Vec<u64>, right: Vec<u64>) -> Result<usize, String> {
+/// Computes the 1D Wasserstein distance between two equal-length
+/// supply/demand histograms.
+///
+/// Models the histograms as a flow network and solves it with the
+/// min-cost max-flow algorithm.
+///
+/// # Errors
+///
+/// Returns an error if the histograms have different lengths, the total
+/// supply exceeds `i32::MAX`, or supply does not equal demand.
+pub fn wasserstein_1d(left: &[u64], right: &[u64]) -> Result<usize, String> {
     let total_supply: u64 = left.iter().sum();
     let total_demand: u64 = right.iter().sum();
 
     if left.len() != right.len() {
         Err("Wasserstein is not implemented between histograms with different shapes".to_string())
-    } else if total_supply > std::i32::MAX as u64 {
+    } else if total_supply > i32::MAX as u64 {
         Err("total supply must fit in i32".to_string())
     } else if total_supply != total_demand {
         Err("Wasserstein is not implemented for cases where supply != demand.".to_string())
@@ -34,8 +45,8 @@ pub fn wasserstein_1d(left: Vec<u64>, right: Vec<u64>) -> Result<usize, String> 
             .collect();
 
         let mut edges: Vec<Edge> = Vec::new();
-        for &l in left_vertices.iter() {
-            for &r in right_vertices.iter() {
+        for &l in &left_vertices {
+            for &r in &right_vertices {
                 edges.push(Edge::new(l, r));
             }
         }
@@ -52,13 +63,28 @@ pub fn wasserstein_1d(left: Vec<u64>, right: Vec<u64>) -> Result<usize, String> 
     }
 }
 
-pub fn wasserstein_2d(left: Array2<u64>, right: Array2<u64>) -> Result<usize, String> {
+/// Computes the 2D Wasserstein distance between two equal-shaped
+/// histograms.
+///
+/// Builds a three-layer flow network (sources, middles, sinks) and solves
+/// it with the min-cost max-flow algorithm.
+///
+/// # Errors
+///
+/// Returns an error if the histograms have different shapes, the total
+/// supply exceeds `i32::MAX`, or supply does not equal demand.
+///
+/// # Panics
+///
+/// Panics if the histogram grid dimensions cannot index into the vertex
+/// list built from the same dimensions.
+pub fn wasserstein_2d(left: &Array2<u64>, right: &Array2<u64>) -> Result<usize, String> {
     let total_supply: u64 = left.sum();
     let total_demand: u64 = right.sum();
 
     if left.shape() != right.shape() {
         Err("Wasserstein is not implemented between histograms with different shapes".to_string())
-    } else if total_supply > std::i32::MAX as u64 {
+    } else if total_supply > i32::MAX as u64 {
         Err("total supply must fit in i32".to_string())
     } else if total_supply != total_demand {
         Err("Wasserstein is not implemented for cases where supply != demand.".to_string())
@@ -66,11 +92,9 @@ pub fn wasserstein_2d(left: Array2<u64>, right: Array2<u64>) -> Result<usize, St
         let (n, m) = (left.shape()[0], left.shape()[1]);
         let num_bins = n * m;
 
+        // Layer layout: index = layer * num_bins + m * row + column.
+        // Layer 0 = sources, layer 1 = middles, layer 2 = sinks.
         let mut vertices = vec![];
-        let mut sources: HashMap<(usize, usize), Vertex> = HashMap::new();
-        let mut middles: HashMap<(usize, usize), Vertex> = HashMap::new();
-        let mut sinks: HashMap<(usize, usize), Vertex> = HashMap::new();
-
         for l in 0..3 {
             for i in 0..n {
                 for j in 0..m {
@@ -82,41 +106,28 @@ pub fn wasserstein_2d(left: Array2<u64>, right: Array2<u64>) -> Result<usize, St
                     } else {
                         0
                     };
-                    let vertex = Vertex {
+                    vertices.push(Vertex {
                         index,
                         supply,
                         coordinates: (i, j),
-                    };
-                    if l == 0 {
-                        sources.insert((i, j), vertex);
-                    } else if l == 1 {
-                        middles.insert((i, j), vertex);
-                    } else {
-                        sinks.insert((i, j), vertex);
-                    }
-                    vertices.push(vertex);
+                    });
                 }
             }
         }
 
+        // Edge construction mirrors the layer layout:
+        // source (i, j) -> middle (i, k) for all k, and
+        // middle (i, j) -> sink (k, j) for all k.
         let mut edges = vec![];
         for i in 0..n {
             for j in 0..m {
-                let source_coordinates = (i, j);
-                let middle_coordinates: Vec<(usize, usize)> = (0..m).map(|k| (i, k)).collect();
-                for &middle in middle_coordinates.iter() {
-                    edges.push(Edge::new(
-                        *sources.get(&source_coordinates).unwrap(),
-                        *middles.get(&middle).unwrap(),
-                    ))
+                let source = vertices[m * i + j];
+                let middle = vertices[num_bins + m * i + j];
+                for k in 0..m {
+                    edges.push(Edge::new(source, vertices[num_bins + m * i + k]));
                 }
-
-                let sink_coordinates: Vec<(usize, usize)> = (0..n).map(|k| (k, j)).collect();
-                for &sink in sink_coordinates.iter() {
-                    edges.push(Edge::new(
-                        *middles.get(&source_coordinates).unwrap(),
-                        *sinks.get(&sink).unwrap(),
-                    ))
+                for k in 0..n {
+                    edges.push(Edge::new(middle, vertices[2 * num_bins + m * k + j]));
                 }
             }
         }
