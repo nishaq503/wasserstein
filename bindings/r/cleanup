@@ -1,0 +1,4 @@
+#!/bin/sh
+# Remove the configure-generated Makevars so the source tree stays clean;
+# configure regenerates it on every install.
+rm -f src/Makevars

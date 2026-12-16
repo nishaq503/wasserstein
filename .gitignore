@@ -26,6 +26,7 @@ __pycache__/
 
 # C extensions
 *.so
+*.o
 
 # Distribution / packaging
 .Python
@@ -162,3 +163,13 @@ cmake-build-debug
 # Pkg-generated manifest for the bindings/julia package; its only
 # dependencies are stdlib, so there is nothing to pin.
 bindings/julia/Manifest.toml
+
+#################################################################
+# R.
+#################################################################
+
+# Generated/staged artifacts for the bindings/r package: `configure` builds
+# the FFI cdylib and generates these; they are not committed.
+bindings/r/src/Makevars
+bindings/r/src/wasserstein.h
+bindings/r/inst/lib/

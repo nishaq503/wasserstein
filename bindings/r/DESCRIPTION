@@ -1,0 +1,12 @@
+Package: Wasserstein
+Type: Package
+Title: Kantorovich-Wasserstein Distance Between Histograms
+Version: 0.1.0
+Authors@R: person("Najib", "Ishaq", email = "nishaq@my.uri.edu", role = c("aut", "cre"))
+Description: Computes the Kantorovich-Wasserstein distance between two
+    histograms of floating-point masses on a shared grid, via a min-cost
+    max-flow solver. Wraps the 'wasserstein' Rust core over a C ABI.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3

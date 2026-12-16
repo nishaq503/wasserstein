@@ -1,0 +1,37 @@
+#!/bin/sh
+# Stage the wasserstein-ffi library and header, then generate src/Makevars.
+#
+# Installed from inside the repository (devtools/remotes): builds the cdylib
+# with cargo and stages it plus its header. Installed from a pre-built
+# tarball: the library is already staged, so the build is skipped. Requires a
+# Rust toolchain (cargo) on PATH for in-repo installs.
+
+set -e
+
+case "$(uname -s)" in
+  Darwin)
+    LIB="libwasserstein_ffi.dylib"
+    RPATH="@loader_path/../lib"
+    ;;
+  *)
+    LIB="libwasserstein_ffi.so"
+    RPATH='$$ORIGIN/../lib'
+    ;;
+esac
+
+root="../.."
+if [ -f "$root/Cargo.toml" ]; then
+  cargo build --release -p wasserstein-ffi --manifest-path "$root/Cargo.toml"
+  mkdir -p inst/lib
+  cp "$root/target/release/$LIB" "inst/lib/$LIB"
+  cp "$root/crates/wasserstein-ffi/include/wasserstein.h" src/wasserstein.h
+elif [ ! -f "inst/lib/$LIB" ]; then
+  cat >&2 <<'EOF'
+configure: cannot find the cargo workspace and no library is staged in
+configure: inst/lib. Install from inside the repository, or pre-build the
+configure: FFI and stage it before R CMD build.
+EOF
+  exit 1
+fi
+
+sed "s|@RPATH@|${RPATH}|" src/Makevars.in > src/Makevars

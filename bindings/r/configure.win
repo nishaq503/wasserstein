@@ -1,0 +1,14 @@
+#!/bin/sh
+# Stage the wasserstein-ffi DLL and header for a Windows install. Reached for
+# in-repo installs; a pre-built tarball already carries the staged library.
+# The Rust toolchain (cargo) must be on PATH. Windows linking is best-effort
+# and untested in CI.
+
+set -e
+root="../.."
+if [ -f "$root/Cargo.toml" ]; then
+  cargo build --release -p wasserstein-ffi --manifest-path "$root/Cargo.toml"
+  mkdir -p inst/lib
+  cp "$root"/target/release/*wasserstein_ffi* inst/lib/
+  cp "$root/crates/wasserstein-ffi/include/wasserstein.h" src/wasserstein.h
+fi
