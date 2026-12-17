@@ -217,7 +217,19 @@ jobs:
       # publishers may always stage; no extra permission is needed.
       - name: Stage publish
         if: env.PUBLISH == 'true'
-        run: cd crates/wasserstein-wasm && npm stage publish --provenance
+        run: |
+          cd crates/wasserstein-wasm
+          # Re-runs: the version may already be staged or published, and npm
+          # rejects re-staging with E409 — that is a no-op, not a failure.
+          if npm stage publish --provenance 2>stage-err.log; then
+            cat stage-err.log || true
+          elif grep -qE "E409|Conflict|previously|already" stage-err.log; then
+            echo "wasserstein already staged or published; nothing to stage"
+            cat stage-err.log
+          else
+            cat stage-err.log >&2
+            exit 1
+          fi
 
   julia:
     name: Julia registry
@@ -328,12 +340,20 @@ jobs:
       # gh resolves the repository from the git remote; without a checkout it
       # fails with "not a git repository".
       - uses: actions/checkout@v7
+      # One download step per pattern: a multi-line `pattern` is treated as a
+      # single glob (newlines included) and matches nothing.
       - uses: actions/download-artifact@v7
         with:
-          pattern: |
-            ffi-assets-*
-            cran-tarball
-            wheels-*
+          pattern: ffi-assets-*
+          path: assets
+          merge-multiple: true
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: cran-tarball
+          path: assets
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: wheels-*
           path: assets
           merge-multiple: true
       - name: Create the release and attach every asset
@@ -342,15 +362,24 @@ jobs:
         run: |
           set -euo pipefail
           tag="v${{ needs.version.outputs.version }}"
-          if gh release view "$tag" >/dev/null 2>&1; then
+          if gh release view "$tag" --json isDraft -q .isDraft 2>/dev/null | grep -qx true; then
+            # A draft left by a failed earlier attempt: attach the assets and
+            # publish it. Immutable releases freeze a release at publication.
+            gh release upload "$tag" --clobber assets/*
+            gh release edit "$tag" --draft=false
+          elif gh release view "$tag" >/dev/null 2>&1; then
             # Immutable releases do not accept asset changes after
-            # publication; an existing release is left untouched.
+            # publication; an existing published release is left untouched.
             echo "release $tag already exists; leaving it untouched"
           else
             # This repo enables immutable releases: a release is frozen at
             # publication, so create it as a draft, attach every asset, then
             # publish — the flow GitHub recommends for immutable repos.
-            gh release create "$tag" --draft --title "$tag" --notes "Automated release."
+            # --target removes the dependency on local tag resolution: a
+            # re-run's checkout may not carry the tag ref, and without it
+            # gh creates an untagged release.
+            gh release create "$tag" --draft --title "$tag" --notes "Automated release." \
+              --target "$GITHUB_SHA"
             gh release upload "$tag" --clobber assets/*
             gh release edit "$tag" --draft=false
           fi
