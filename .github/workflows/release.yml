@@ -72,12 +72,15 @@ jobs:
           cargo publish --dry-run --allow-dirty -p wasserstein
           # Packaging wasserstein-ffi resolves its `wasserstein` dependency
           # from the crates.io index (path deps become version deps), so its
-          # dry-run cannot pass until the first real publish lands there.
-          # Skip with a warning instead of failing during the dry-run phase.
-          if curl -fsS -A wasserstein-release https://crates.io/api/v1/crates/wasserstein >/dev/null 2>&1; then
+          # dry-run needs the index to carry a version satisfying the
+          # workspace requirement. Skip with a warning while it lags — the
+          # first real publish lands minutes later in this same run.
+          req=$(sed -n 's/^wasserstein = { version = "\([^"]*\)".*/\1/p' Cargo.toml | head -1)
+          latest=$(curl -fsS -A wasserstein-release https://crates.io/api/v1/crates/wasserstein | jq -r '.crate.max_version' 2>/dev/null || echo "")
+          if [ "${req%.*}" = "${latest%.*}" ] && [ "$(printf '%s\n%s\n' "$req" "$latest" | sort -V | head -1)" = "$req" ]; then
             cargo publish --dry-run --allow-dirty -p wasserstein-ffi
           else
-            echo "::warning::wasserstein is not on the crates.io index yet; the wasserstein-ffi dry-run will be verified at the first real publish."
+            echo "::warning::crates.io wasserstein (${latest:-absent}) does not satisfy the workspace requirement (^${req:-unknown}); the wasserstein-ffi dry-run will be verified at the first real publish."
           fi
       - name: Mint a short-lived crates.io token (OIDC trusted publishing)
         if: env.PUBLISH == 'true'
@@ -161,6 +164,12 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
+      # npm trusted publishing needs npm >= 11.5.1; the runner's preinstalled
+      # npm 10.x does not support it and silently falls back to token auth
+      # (ENEEDAUTH). Node 24 ships npm 11.x.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
       - name: Install wasi-sdk (wasm32 C++ compiler and sysroot)
         run: |
           curl -fsSL -o /tmp/wasi-sdk.tar.gz \
@@ -221,7 +230,9 @@ jobs:
           # The version may already be correct; JuliaRegistrator only needs a
           # commit on the branch to attach to.
           git commit --allow-empty -m "Register Wasserstein.jl v${version}"
-          git push -u origin "$branch"
+          # Force: a previous failed run may have left the branch behind; it
+          # is workflow-owned and recreated from scratch every run.
+          git push -u --force origin "$branch"
           gh pr create --title "Register Wasserstein.jl v${version}" \
             --body "JuliaRegistrator registration." --base master
           gh pr comment --body "@JuliaRegistrator register()"
@@ -291,6 +302,9 @@ jobs:
     if: vars.PUBLISH == 'true'
     runs-on: ubuntu-latest
     steps:
+      # gh resolves the repository from the git remote; without a checkout it
+      # fails with "not a git repository".
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with:
           pattern: ffi-assets-*
