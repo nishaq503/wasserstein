@@ -1,5 +1,54 @@
 {
   "skills": {
+    "build-julia-interfaces": {
+      "commit": "e61fbfda4b1f7bd9dd79e1b5402df3069db0a086",
+      "computedHash": "229bf8c2475bf8248e2b8d84c711385459de41c8e7b37fa232f3484267dabbf0",
+      "skillPath": "build-julia-interfaces/SKILL.md",
+      "source": "Krastanov/JuliaLLMAgentSkills",
+      "sourceType": "github"
+    },
+    "develop-julia-packages": {
+      "commit": "e61fbfda4b1f7bd9dd79e1b5402df3069db0a086",
+      "computedHash": "ebbcdb181fad7a44e08454c53b6099f7fa7213461b5b0715ade5c5d44d213da5",
+      "skillPath": "develop-julia-packages/SKILL.md",
+      "source": "Krastanov/JuliaLLMAgentSkills",
+      "sourceType": "github"
+    },
+    "document-repository-v-model": {
+      "commit": "e61fbfda4b1f7bd9dd79e1b5402df3069db0a086",
+      "computedHash": "200fb4a2fd57e44380d56c40a831c34f3875e6a4053e5b693207cb5343201940",
+      "skillPath": "document-repository-v-model/SKILL.md",
+      "source": "Krastanov/JuliaLLMAgentSkills",
+      "sourceType": "github"
+    },
+    "documenter-vitepress": {
+      "commit": "0b9bbcca85b0850f0cf183b05d2c53bf67530225",
+      "computedHash": "7e40837df7d2daa3f997271743eaeb120e6e2210fa32ad906c6ee62fc493cc5d",
+      "skillPath": "skills/documenter-vitepress/SKILL.md",
+      "source": "JuliaGenAI/julia-agent-skills",
+      "sourceType": "github"
+    },
+    "handle-julia-data": {
+      "commit": "e61fbfda4b1f7bd9dd79e1b5402df3069db0a086",
+      "computedHash": "97a581d60935795fc0a3809d072cf416fe660ce748c94acf73cf106dc918405d",
+      "skillPath": "handle-julia-data/SKILL.md",
+      "source": "Krastanov/JuliaLLMAgentSkills",
+      "sourceType": "github"
+    },
+    "optimize-julia-code": {
+      "commit": "e61fbfda4b1f7bd9dd79e1b5402df3069db0a086",
+      "computedHash": "f68bb2c17c2856d072552badd235e6d42fcbb4ecc5e687ed74b7c2a7d71c4a71",
+      "skillPath": "optimize-julia-code/SKILL.md",
+      "source": "Krastanov/JuliaLLMAgentSkills",
+      "sourceType": "github"
+    },
+    "orchestrate-julia-workloads": {
+      "commit": "e61fbfda4b1f7bd9dd79e1b5402df3069db0a086",
+      "computedHash": "8e1ddfee22fd0e64ebc52b7998a50f4cf7dcb2d40e14d1df45569e7664a8c8a2",
+      "skillPath": "orchestrate-julia-workloads/SKILL.md",
+      "source": "Krastanov/JuliaLLMAgentSkills",
+      "sourceType": "github"
+    },
     "ponytail": {
       "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
       "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
