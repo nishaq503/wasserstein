@@ -221,7 +221,20 @@ jobs:
           wasm-bindgen --target nodejs --out-dir crates/wasserstein-wasm/dist \
             target/wasm32-unknown-unknown/release/wasserstein_wasm.wasm
       - name: Dry-run the stage publish
-        run: cd crates/wasserstein-wasm && npm stage publish --dry-run
+        run: |
+          cd crates/wasserstein-wasm
+          # A re-run after the version was published/approved hits "cannot
+          # publish over the previously published versions" — a no-op, not
+          # a failure.
+          if npm stage publish --dry-run 2>dry-run-err.log; then
+            cat dry-run-err.log || true
+          elif grep -qE "previously published|already|E409|Conflict" dry-run-err.log; then
+            echo "version already published; nothing to stage"
+            cat dry-run-err.log
+          else
+            cat dry-run-err.log >&2
+            exit 1
+          fi
       # Staged publishing defers the 2FA proof-of-presence to approval: the
       # workflow stages the version, a maintainer approves it with 2FA
       # (npmjs.com "Staged Packages" tab or `npm stage approve`). Trusted

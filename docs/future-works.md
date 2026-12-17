@@ -111,11 +111,15 @@ setups on crates.io, PyPI, and npm (publisher = this repository, workflow =
   them unacquired — run 50155151354's arm64 leg was cancelled, failing the
   release). The release's arm64 wheel is therefore cross-compiled on the
   x86_64 macOS runner (`macos-26-intel` builds `--target
-  aarch64-apple-darwin`) instead of a native arm64 leg. The best-effort
-  native CI leg lives in `macos-arm64.yml` outside the main workflow
-  because a cancelled job taints its own run's conclusion even with
-  `continue-on-error`. *Revisit if* the x64 pool also gets constrained or
-  cross-compilation breaks (then: self-hosted arm64 Mac).
+  aarch64-apple-darwin`) instead of a native arm64 leg; the separate
+  best-effort native arm64 CI workflow (`macos-arm64.yml`) was removed as
+  redundant — it built (and smoke-tested) the native wheel, not the
+  shipped cross-compiled one. The shipped cross-compiled arm64 wheel has
+  no CI runtime test (arm64 code needs an arm64 machine to run); it is
+  validated by the release build plus `twine check`, with runtime behavior
+  checked on real arm64 hardware. *Revisit if* the x64 pool also gets
+  constrained, cross-compilation breaks, or an arm64 runtime regression
+  slips through (then: self-hosted arm64 Mac, or an arm64 smoke-test job).
 - **Julia install needs a Rust toolchain**: `Pkg.add("Wasserstein")` compiles
   the cdylib from source (`deps/build.jl`, cargo on PATH); prebuilt artifacts
   would remove that requirement. *Revisit if* BinaryBuilder JLL prebuilts
