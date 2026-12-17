@@ -749,7 +749,7 @@ dependencies = [
 
 [[package]]
 name = "wasserstein-ffi"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "cbindgen",
  "ndarray",
