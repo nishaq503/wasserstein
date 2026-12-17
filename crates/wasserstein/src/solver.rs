@@ -1,4 +1,4 @@
-//! Crate-internal boundary to the min-cost flow solver.
+//! Boundary to the min-cost flow solver.
 //!
 //! The boundary isolates the C++ solver so implementations are
 //! interchangeable (ADR-0001): the deferred pure-Rust port replaces
@@ -25,7 +25,7 @@ pub trait Solver {
 }
 
 /// Default [`Solver`]: LEMON's Network Simplex via the `mcmf.cpp` shim.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone, Copy)]
 pub struct LemonSolver;
 
 impl Solver for LemonSolver {

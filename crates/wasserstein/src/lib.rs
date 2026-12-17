@@ -23,6 +23,12 @@
 //! ```
 
 pub mod error;
-mod graph;
-mod solver;
+
+// Benchmark access (ADR-0006): reachable through the public API and by the
+// criterion suite, but kept off docs.rs until the solver boundary proves
+// itself (the pure-Rust port, ADR-0001, may reshape these).
+#[doc(hidden)]
+pub mod graph;
+#[doc(hidden)]
+pub mod solver;
 pub mod wasserstein;

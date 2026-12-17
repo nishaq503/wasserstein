@@ -70,7 +70,9 @@ pub fn wasserstein(
 /// first d-k grid coordinates and have shifted the last k. Every edge
 /// shifts exactly one coordinate, so a source-to-sink path costs exactly
 /// the Manhattan distance between the two cells.
-fn build_network(
+#[must_use]
+#[doc(hidden)]
+pub fn build_network(
     left: &ArrayViewD<'_, f64>,
     right: &ArrayViewD<'_, f64>,
     total_supply: f64,
