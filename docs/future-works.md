@@ -108,14 +108,14 @@ setups on crates.io, PyPI, and npm (publisher = this repository, workflow =
   task, or uv gains source-change detection for editable builds).
 - **Hosted macOS runner capacity**: hosted macOS arm64 runners are
   capacity-constrained (jobs queue 10-15 min and GitHub sometimes cancels
-  them unacquired). Since publishing resumed (issue #16) the release
-  workflow's wheel matrix carries both `macos-26-intel` (x86_64) and
-  `macos-latest` (arm64); if the arm64 leg is ever cancelled unacquired
-  the run goes red and needs a retry. The best-effort CI leg lives in
-  `macos-arm64.yml` outside the main workflow because a cancelled job
-  taints its own run's conclusion even with `continue-on-error`.
-  *Revisit if* the arm64 pool stays unreliable (then: self-hosted arm64
-  Mac) or the x64 pool also gets constrained.
+  them unacquired — run 50155151354's arm64 leg was cancelled, failing the
+  release). The release's arm64 wheel is therefore cross-compiled on the
+  x86_64 macOS runner (`macos-26-intel` builds `--target
+  aarch64-apple-darwin`) instead of a native arm64 leg. The best-effort
+  native CI leg lives in `macos-arm64.yml` outside the main workflow
+  because a cancelled job taints its own run's conclusion even with
+  `continue-on-error`. *Revisit if* the x64 pool also gets constrained or
+  cross-compilation breaks (then: self-hosted arm64 Mac).
 - **Julia install needs a Rust toolchain**: `Pkg.add("Wasserstein")` compiles
   the cdylib from source (`deps/build.jl`, cargo on PATH); prebuilt artifacts
   would remove that requirement. *Revisit if* BinaryBuilder JLL prebuilts
