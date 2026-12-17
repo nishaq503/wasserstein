@@ -3,7 +3,7 @@
 # root:
 #   bumpversion --config-file bump/npm.toml patch
 [tool.bumpversion]
-current_version = "0.1.1"
+current_version = "0.1.2"
 commit = true
 tag = false
 message = "chore: bump wasserstein (npm) to {new_version}"
