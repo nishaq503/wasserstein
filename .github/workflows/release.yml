@@ -224,30 +224,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Independent versioning (ADR-0004): register the version that
-          # Project.toml already carries; the tag's version is not stamped on.
-          version=$(awk -F'"' '/^version = "/ {print $2; exit}' bindings/julia/Project.toml)
-          branch="register/wasserstein-jl-v${version}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
-          # The version may already be correct; JuliaRegistrator only needs a
-          # commit on the branch to attach to.
-          git commit --allow-empty -m "Register Wasserstein.jl v${version}"
-          # Delete any stale registration branch from a previous run, then
-          # push a fresh one: a force-update carries .github/workflows diffs
-          # (the branch moves across commits that edit the workflow), which
-          # GitHub rejects without a workflows scope; a fresh branch whose
-          # tree matches the default branch does not trip that check.
-          git push origin --delete "$branch" 2>/dev/null || true
-          git push -u origin "$branch"
-          # Re-runs find the registration PR already open; only create it
-          # once. A closed PR (branch deletion can close it) gets a fresh one.
-          if ! gh pr view "$branch" --json state -q .state 2>/dev/null | grep -qx OPEN; then
-            gh pr create --title "Register Wasserstein.jl v${version}" \
-              --body "JuliaRegistrator registration." --base master
-          fi
-          gh pr comment --body "@JuliaRegistrator register()"
+          # Independent versioning (ADR-0004): the tag's commit already
+          # carries the Project.toml version, and Registrator reads it from
+          # the commit the comment is attached to — no version stamping.
+          # This Registrator ignores pull-request comments ("disabled"), so
+          # the trigger is a comment on the tag's commit itself. Creating a
+          # commit comment needs only the contents permission, which the
+          # workflow-level token already carries; no branch push (and its
+          # .github/workflows-diff rejection) is involved.
+          gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
+            -f body="@JuliaRegistrator register()"
 
   r:
     name: CRAN check + tarball
