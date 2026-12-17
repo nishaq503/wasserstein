@@ -170,6 +170,9 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           packages-dir: dist
+          # Re-runs must not fail on versions PyPI already carries
+          # ("File already exists"); skip the files that are already up.
+          skip-existing: true
 
   npm:
     name: npm

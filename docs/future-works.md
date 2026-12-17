@@ -61,6 +61,11 @@ setups on crates.io, PyPI, and npm (publisher = this repository, workflow =
   cdylib at `Pkg` install time).
 - CRAN submission for the R package (install via devtools/remotes for now).
 - Prebuilt WASM bundle published to npm.
+- macOS arm64 FFI/MATLAB assets: the release's FFI matrix builds x86_64
+  macOS only (`macos-26-intel`), and a native Apple Silicon MATLAB cannot
+  `loadlibrary` an x86_64 dylib. *Add when* an Apple Silicon MATLAB user
+  needs it (then: a `macos-latest` FFI leg with arch-suffixed asset names
+  and matching `loadlibrary` instructions).
 
 ## Risks and open questions
 
@@ -101,16 +106,16 @@ setups on crates.io, PyPI, and npm (publisher = this repository, workflow =
   `uv sync --reinstall-package wasserstein` (or `maturin develop`).
   *Revisit if* this keeps tripping up contributors (e.g., add a wrapper
   task, or uv gains source-change detection for editable builds).
-- **Hosted macOS runner capacity**: the CI macOS wheel leg runs on
-  `macos-26-intel` because hosted macOS arm64 runners are capacity-
-  constrained (jobs queue 10-15 min and GitHub cancels them unacquired),
-  so the macOS wheel is x86_64 and verifies the build only. A best-effort
-  arm64 leg runs in `macos-arm64.yml` and is usually cancelled unacquired;
-  a cancelled job taints its own run's conclusion even with
-  `continue-on-error`, which is why it lives outside the main workflow.
-  *Revisit if* M4 publishing resumes (arm64 wheels become required) or the
-  x64 pool also gets constrained (then: self-hosted arm64 Mac, or accept
-  the queue).
+- **Hosted macOS runner capacity**: hosted macOS arm64 runners are
+  capacity-constrained (jobs queue 10-15 min and GitHub sometimes cancels
+  them unacquired). Since publishing resumed (issue #16) the release
+  workflow's wheel matrix carries both `macos-26-intel` (x86_64) and
+  `macos-latest` (arm64); if the arm64 leg is ever cancelled unacquired
+  the run goes red and needs a retry. The best-effort CI leg lives in
+  `macos-arm64.yml` outside the main workflow because a cancelled job
+  taints its own run's conclusion even with `continue-on-error`.
+  *Revisit if* the arm64 pool stays unreliable (then: self-hosted arm64
+  Mac) or the x64 pool also gets constrained.
 - **Julia install needs a Rust toolchain**: `Pkg.add("Wasserstein")` compiles
   the cdylib from source (`deps/build.jl`, cargo on PATH); prebuilt artifacts
   would remove that requirement. *Revisit if* BinaryBuilder JLL prebuilts

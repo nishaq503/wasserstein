@@ -51,3 +51,35 @@ Note: bumping the core (`bump/wasserstein.toml`) also moves the workspace
 dependency range in the root `Cargo.toml`, which cargo requires to match the
 local core version. A minor/major core bump therefore travels with the
 binding dependency updates documented in ADR-0004.
+
+## Release
+
+Releases are tag-driven: push an annotated `v<version>` tag and the
+`Release` workflow runs every publish target. The repository variable
+`PUBLISH` is the master switch — while it is unset or not `true`, every
+job dry-runs only:
+
+```sh
+gh variable set PUBLISH --body true    # live publishes; --body false to go dark
+```
+
+Per-release steps:
+
+1. Bump the artifacts you are releasing (`bumpversion`, above) and push;
+   the bump commits do not tag.
+2. `git tag -a v<version> -m "Release v<version>"` and push the tag.
+3. Watch the run: crates.io, PyPI, npm (staged), and Julia publish
+   automatically. crates.io, PyPI, and Julia skip versions the registries
+   already carry, so a re-run is safe; npm rejects re-staging the same
+   version (bump and re-tag instead).
+
+Manual steps the workflow cannot do for you:
+
+- **npm staged approval**: npm trusted publishing stages the version and
+  defers the 2FA proof-of-presence to a maintainer. Approve it with
+  `npm stage approve` (or the npmjs.com "Staged Packages" tab) — until
+  then the version is invisible in the public registry.
+- **Julia**: JuliaRegistrator opens (and updates) a PR against
+  JuliaRegistries/General; it merges automatically once RegistryCI passes.
+- **CRAN**: submission stays manual (web form); the workflow attaches the
+  checked tarball to the GitHub release.
