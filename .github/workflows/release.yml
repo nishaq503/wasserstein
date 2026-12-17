@@ -231,9 +231,10 @@ jobs:
           # the trigger is a comment on the tag's commit itself. Creating a
           # commit comment needs only the contents permission, which the
           # workflow-level token already carries; no branch push (and its
-          # .github/workflows-diff rejection) is involved.
+          # .github/workflows-diff rejection) is involved. The package lives
+          # in a subdirectory, so the trigger carries subdir= for it.
           gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
-            -f body="@JuliaRegistrator register()"
+            -f body="@JuliaRegistrator register subdir=bindings/julia"
 
   r:
     name: CRAN check + tarball
