@@ -333,7 +333,10 @@ jobs:
 
   github-release:
     name: GitHub release
-    needs: [version, ffi-build]
+    # Wait for every artifact producer: the release attaches the FFI assets,
+    # the wheels, and the CRAN tarball. Without python-build/r this job can
+    # start while those artifacts are still uploading and miss them.
+    needs: [version, ffi-build, python-build, r]
     if: vars.PUBLISH == 'true'
     runs-on: ubuntu-latest
     steps:
