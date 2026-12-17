@@ -69,9 +69,8 @@ Per-release steps:
    the bump commits do not tag.
 2. `git tag -a v<version> -m "Release v<version>"` and push the tag.
 3. Watch the run: crates.io, PyPI, npm (staged), and Julia publish
-   automatically. crates.io, PyPI, and Julia skip versions the registries
-   already carry, so a re-run is safe; npm rejects re-staging the same
-   version (bump and re-tag instead).
+   automatically. Each target skips versions the registry already carries
+   (or has staged), so a re-run of the whole workflow is safe.
 
 Manual steps the workflow cannot do for you:
 
