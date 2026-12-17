@@ -2,7 +2,7 @@
 name = "wasserstein"
 description = "This crate provides an implementation of the Wasserstein Distance metric on multi-dimensional probability distributions."
 keywords = ["wasserstein", "flow", "optimization"]
-categories = ["algorithms", "distance"]
+categories = ["algorithms", "mathematics"]
 
 # Publishing lock.
 # When you're ready to start publishing, set publish to true
