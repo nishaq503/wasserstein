@@ -79,11 +79,22 @@ jobs:
           else
             echo "::warning::wasserstein is not on the crates.io index yet; the wasserstein-ffi dry-run will be verified at the first real publish."
           fi
+      - name: Mint a short-lived crates.io token (OIDC trusted publishing)
+        if: env.PUBLISH == 'true'
+        uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+        # The token mint fails until the one-time trusted-publisher configs
+        # exist (they need the crates on the index first), so this step is
+        # gated on the switch like the publishes themselves.
       - name: Publish wasserstein
         if: env.PUBLISH == 'true'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
         run: cargo publish --allow-dirty -p wasserstein
       - name: Publish wasserstein-ffi (after the index sees wasserstein)
         if: env.PUBLISH == 'true'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
         run: |
           set -euo pipefail
           # wasserstein-ffi resolves `wasserstein` from the index, so wait
