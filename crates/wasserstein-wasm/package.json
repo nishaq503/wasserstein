@@ -8,6 +8,14 @@
     "directory": "crates/wasserstein-wasm"
   },
   "license": "MIT",
+  "main": "dist/wasserstein_wasm.js",
+  "types": "dist/wasserstein_wasm.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/wasserstein_wasm.d.ts",
+      "default": "./dist/wasserstein_wasm.js"
+    }
+  },
   "files": [
     "dist"
   ]
