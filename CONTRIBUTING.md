@@ -57,7 +57,8 @@ binding dependency updates documented in ADR-0004.
 Releases are tag-driven: push an annotated `v<version>` tag and the
 `Release` workflow runs every publish target. The repository variable
 `PUBLISH` is the master switch — while it is unset or not `true`, every
-job dry-runs only:
+job dry-runs only. For the failure modes, per-registry dos and don'ts, and
+the recovery playbook, see `docs/release-playbook.md`:
 
 ```sh
 gh variable set PUBLISH --body true    # live publishes; --body false to go dark
@@ -80,5 +81,7 @@ Manual steps the workflow cannot do for you:
   then the version is invisible in the public registry.
 - **Julia**: JuliaRegistrator opens (and updates) a PR against
   JuliaRegistries/General; it merges automatically once RegistryCI passes.
+  A **new** package also carries a 3-day waiting period before the bot
+  merges, so `Pkg.add` works only after that.
 - **CRAN**: submission stays manual (web form); the workflow attaches the
   checked tarball to the GitHub release.
