@@ -164,9 +164,9 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
-      # npm trusted publishing needs npm >= 11.5.1; the runner's preinstalled
-      # npm 10.x does not support it and silently falls back to token auth
-      # (ENEEDAUTH). Node 24 ships npm 11.x.
+      # npm trusted publishing needs npm >= 11.5.1 and staged publishing
+      # >= 11.15.0; the runner's preinstalled npm 10.x supports neither and
+      # silently falls back to token auth (ENEEDAUTH). Node 24 ships npm 11.x.
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -190,11 +190,15 @@ jobs:
           cargo build -p wasserstein-wasm --target wasm32-unknown-unknown --release
           wasm-bindgen --target nodejs --out-dir crates/wasserstein-wasm/dist \
             target/wasm32-unknown-unknown/release/wasserstein_wasm.wasm
-      - name: Dry-run the publish
-        run: cd crates/wasserstein-wasm && npm publish --dry-run
-      - name: Publish
+      - name: Dry-run the stage publish
+        run: cd crates/wasserstein-wasm && npm stage publish --dry-run
+      # Staged publishing defers the 2FA proof-of-presence to approval: the
+      # workflow stages the version, a maintainer approves it with 2FA
+      # (npmjs.com "Staged Packages" tab or `npm stage approve`). Trusted
+      # publishers may always stage; no extra permission is needed.
+      - name: Stage publish
         if: env.PUBLISH == 'true'
-        run: cd crates/wasserstein-wasm && npm publish --provenance --access public
+        run: cd crates/wasserstein-wasm && npm stage publish --provenance
 
   julia:
     name: Julia registry
@@ -233,8 +237,10 @@ jobs:
           # Force: a previous failed run may have left the branch behind; it
           # is workflow-owned and recreated from scratch every run.
           git push -u --force origin "$branch"
-          gh pr create --title "Register Wasserstein.jl v${version}" \
-            --body "JuliaRegistrator registration." --base master
+          # Re-runs find the PR already open; only create it once.
+          gh pr view "$branch" >/dev/null 2>&1 || \
+            gh pr create --title "Register Wasserstein.jl v${version}" \
+              --body "JuliaRegistrator registration." --base master
           gh pr comment --body "@JuliaRegistrator register()"
 
   r:
