@@ -26,3 +26,13 @@ entry = "cargo clippy --workspace --all-targets -- -D warnings"
 # under prek's identify, and clippy must re-run when dependencies change.
 files = '\.(rs|toml)$'
 pass_filenames = false
+
+[[repos.hooks]]
+id = "actionlint"
+name = "actionlint (GitHub workflows)"
+language = "system"
+entry = "actionlint"
+# GitHub validates workflow files more strictly than a YAML parse: an
+# invalid schema fails every run in 0s. Lint the changed workflow files.
+files = '^\.github/workflows/.*\.ya?ml$'
+pass_filenames = true

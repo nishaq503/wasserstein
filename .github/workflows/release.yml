@@ -203,13 +203,6 @@ jobs:
   julia:
     name: Julia registry
     runs-on: ubuntu-latest
-    # The registration-branch push can carry .github/workflows diffs on
-    # re-runs (the branch moves across commits that edit the workflow),
-    # which GitHub rejects for a GitHub App without the workflows scope.
-    permissions:
-      contents: write
-      pull-requests: write
-      workflows: write
     env:
       JULIA_PKG_SERVER_REGISTRY_PREFERENCE: conservative
     steps:
@@ -241,13 +234,19 @@ jobs:
           # The version may already be correct; JuliaRegistrator only needs a
           # commit on the branch to attach to.
           git commit --allow-empty -m "Register Wasserstein.jl v${version}"
-          # Force: a previous failed run may have left the branch behind; it
-          # is workflow-owned and recreated from scratch every run.
-          git push -u --force origin "$branch"
-          # Re-runs find the PR already open; only create it once.
-          gh pr view "$branch" >/dev/null 2>&1 || \
+          # Delete any stale registration branch from a previous run, then
+          # push a fresh one: a force-update carries .github/workflows diffs
+          # (the branch moves across commits that edit the workflow), which
+          # GitHub rejects without a workflows scope; a fresh branch whose
+          # tree matches the default branch does not trip that check.
+          git push origin --delete "$branch" 2>/dev/null || true
+          git push -u origin "$branch"
+          # Re-runs find the registration PR already open; only create it
+          # once. A closed PR (branch deletion can close it) gets a fresh one.
+          if ! gh pr view "$branch" --json state -q .state 2>/dev/null | grep -qx OPEN; then
             gh pr create --title "Register Wasserstein.jl v${version}" \
               --body "JuliaRegistrator registration." --base master
+          fi
           gh pr comment --body "@JuliaRegistrator register()"
 
   r:

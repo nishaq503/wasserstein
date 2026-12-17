@@ -14,7 +14,7 @@ Two tools keep the repository's checks and versions consistent:
   independently (ADR-0004). One config per artifact under
   [`bump/`](bump/).
 
-Install both:
+Install the tools:
 
 ```sh
 # prek: brew, cargo, or a precompiled binary from its releases page
@@ -23,6 +23,9 @@ prek install                     # wire the git hook (run once per clone)
 
 # bumpversion: brew, cargo, or a precompiled binary from its releases page
 brew install --cask romnn/tap/bumpversion   # or: cargo install --locked bumpversion-cli
+
+# actionlint: lints .github/workflows/*.yml on commit (the prek hook needs it)
+brew install actionlint           # or: a precompiled binary from its releases page
 ```
 
 ## Versioning
