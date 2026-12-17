@@ -3,7 +3,7 @@
 # [tool.maturin] below). `wasserstein` is taken on PyPI by an unrelated
 # project; `wasserstein-distance` was free at publish time.
 name = "wasserstein-distance"
-version = "0.1.1"
+version = "0.1.2"
 description = "Kantorovich–Wasserstein distances between multi-dimensional histograms via min-cost flow."
 readme = "README.md"
 requires-python = ">=3.10"
