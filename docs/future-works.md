@@ -147,3 +147,19 @@ setups on crates.io, PyPI, and npm (publisher = this repository, workflow =
   `operator new`/`delete` shims and CI pins wasi-sdk 35 to match the
   `__wasi_sdk_major__` guard; a libc++ or wasi-sdk upgrade could change the
   required shims. *Revisit if* the wasm build breaks on a toolchain bump.
+- **Min-cost flow wall on large (d+1)-partite instances**: the criterion suite
+  (issue #20) shows the construction is cheap relative to the LEMON solve, and
+  the solve time explodes with the network's vertex/edge counts: a uniform
+  d=2 n=256 instance (33.5M edges, 131k vertices) already takes minutes per
+  solve, while d=4 n=32 and d=5 n=16 reach 84M–134M edges. The dense-edge
+  construction, not the histogram input, is the bottleneck past ~2^16 cells.
+  *Revisit when* the pure-Rust Network Simplex port (ADR-0001) or the 1D fast
+  path lands — they should target exactly these sizes — or when a binding user
+  hits them in production (then: measure real workloads first, per
+  `perf-profile-first`).
+- **Benchmark memory readings include a baseline**: the `memory` benches read
+  `getrusage(RUSAGE_SELF).ru_maxrss` from a child that runs the full
+  build-and-solve, so each reading includes the bench binary's own load-time
+  RSS (single-digit MB, identical across sizes). *Revisit if* readings at the
+  small end of the sweep start to matter (e.g., for a memory-budget claim),
+  then: subtract a measured empty-child baseline.
