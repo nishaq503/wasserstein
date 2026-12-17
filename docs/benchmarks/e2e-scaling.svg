@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" font-family="sans-serif">
+  <text x="70" y="24" font-size="15" font-weight="600" fill="#768390">End-to-end time vs. (d+1)-partite network size</text>
+
+  <!-- legend -->
+  <circle cx="76" cy="40" r="5" fill="#54aeff"/>
+  <text x="88" y="44" font-size="12" fill="#768390">measured — 10 samples, 95% CI</text>
+  <circle cx="290" cy="40" r="5" fill="none" stroke="#d29922" stroke-width="2.5"/>
+  <text x="302" y="44" font-size="12" fill="#768390">observed wall time (smoke run)</text>
+
+  <!-- horizontal gridlines: y ticks 100µs..100s -->
+  <g stroke="#768390" stroke-opacity="0.25">
+    <line x1="70" y1="338.7" x2="690" y2="338.7"/>
+    <line x1="70" y1="296" x2="690" y2="296"/>
+    <line x1="70" y1="253.3" x2="690" y2="253.3"/>
+    <line x1="70" y1="210.7" x2="690" y2="210.7"/>
+    <line x1="70" y1="168" x2="690" y2="168"/>
+    <line x1="70" y1="125.3" x2="690" y2="125.3"/>
+    <line x1="70" y1="82.7" x2="690" y2="82.7"/>
+  </g>
+
+  <!-- y tick labels -->
+  <g font-size="12" fill="#768390" text-anchor="end">
+    <text x="62" y="342.7">100 µs</text>
+    <text x="62" y="300">1 ms</text>
+    <text x="62" y="257.3">10 ms</text>
+    <text x="62" y="214.7">100 ms</text>
+    <text x="62" y="172">1 s</text>
+    <text x="62" y="129.3">10 s</text>
+    <text x="62" y="86.7">100 s</text>
+  </g>
+
+  <!-- axes -->
+  <g stroke="#768390">
+    <line x1="70" y1="56" x2="70" y2="360"/>
+    <line x1="70" y1="360" x2="690" y2="360"/>
+  </g>
+
+  <!-- x ticks: 1K..100M edges -->
+  <g stroke="#768390">
+    <line x1="70" y1="360" x2="70" y2="365"/>
+    <line x1="194" y1="360" x2="194" y2="365"/>
+    <line x1="318" y1="360" x2="318" y2="365"/>
+    <line x1="442" y1="360" x2="442" y2="365"/>
+    <line x1="566" y1="360" x2="566" y2="365"/>
+    <line x1="690" y1="360" x2="690" y2="365"/>
+  </g>
+  <g font-size="12" fill="#768390" text-anchor="middle">
+    <text x="70" y="380">1K</text>
+    <text x="194" y="380">10K</text>
+    <text x="318" y="380">100K</text>
+    <text x="442" y="380">1M</text>
+    <text x="566" y="380">10M</text>
+    <text x="690" y="380">100M</text>
+  </g>
+
+  <text x="380" y="408" font-size="13" fill="#768390" text-anchor="middle">network edges (log scale)</text>
+  <text x="22" y="208" font-size="13" fill="#768390" text-anchor="middle" transform="rotate(-90 22 208)">end-to-end time (s, log scale)</text>
+
+  <!-- measured trend: d1n64, d2n16, d2n128, d1n4096 -->
+  <polyline points="145.9,342.2 183.2,302 519.2,177.4 593.9,148.2" fill="none" stroke="#54aeff" stroke-width="2"/>
+
+  <!-- observed cliff segment: d2n128 -> d2n256 -->
+  <line x1="519.2" y1="177.4" x2="631.2" y2="53.8" stroke="#d29922" stroke-width="2" stroke-dasharray="6 5"/>
+
+  <!-- measured points -->
+  <circle cx="145.9" cy="342.2" r="5.5" fill="#54aeff"/>
+  <circle cx="183.2" cy="302" r="5.5" fill="#54aeff"/>
+  <circle cx="519.2" cy="177.4" r="5.5" fill="#54aeff"/>
+  <circle cx="593.9" cy="148.2" r="5.5" fill="#54aeff"/>
+  <!-- observed point -->
+  <circle cx="631.2" cy="53.8" r="5.5" fill="none" stroke="#d29922" stroke-width="2.5"/>
+
+  <!-- point labels -->
+  <g font-size="12.5" fill="#768390">
+    <text x="157" y="336">d=1 n=64 — 82.6 µs</text>
+    <text x="194" y="296">d=2 n=16 — 725 µs</text>
+    <text x="530" y="196">d=2 n=128 — 602 ms</text>
+    <text x="604" y="152">d=1 n=4096 — 2.91 s</text>
+    <text x="552" y="116" text-anchor="end">d=2 n=256 — ~8 min (observed)</text>
+  </g>
+</svg>

@@ -44,6 +44,36 @@ cargo bench -p wasserstein --bench scaling -- e2e    # one phase
 
 ## Results
 
-<!-- RESULTS:START -->
-_pending — filled after a full `cargo bench` run_
+Measured 2026-12-17 on the environment above; 10 samples per benchmark,
+95% CI. Times are criterion point estimates.
+
+### End-to-end `wasserstein()` (uniform histograms)
+
+| Benchmark | d | n | cells | edges | time | 95% CI |
+| --- | --- | --- | --- | --- | --- | --- |
+| e2e | 1 | 64 | 64 | 4.1K | 82.6 µs | 82.2–82.9 µs |
+| e2e | 1 | 4096 | 4.1K | 16.8M | 2.91 s | 2.89–2.93 s |
+| e2e | 2 | 16 | 256 | 8.2K | 725 µs | 721–733 µs |
+| e2e | 2 | 128 | 16.4K | 4.2M | 602 ms | 599–607 ms |
+
+![End-to-end time vs. network size](benchmarks/e2e-scaling.svg)
+
+Time grows superlinearly with the network's edge count; the amber point
+(d=2 n=256, observed wall time — no confidence interval) is the cliff
+described below.
+
+The full sweep (all 220 benchmarks, construction/solve/memory phases) was
+stopped partway; the suite re-runs from any state and no partial results are
+stale. A one-pass smoke run of all 220 benches (`--test` mode, 38 min wall)
+observed:
+
+- A cost cliff at d=2 n=256 (65K cells, 33.5M edges, 131K vertices):
+  ~8 min per end-to-end iteration, versus 602 ms at n=128 — Network Simplex
+  pivoting degenerates as vertex count and mass units grow together.
+- Process RSS peaked around 5.1 GB at d=2 n=256, ~11 GB at d=4 n=32, and
+  ~5.6 GB at d=5 n=16 during solve (not the isolated child-process readings
+  the `memory` benches will produce on a full run).
+
+![Peak process RSS by grid size](benchmarks/peak-rss.svg)
+
 <!-- RESULTS:END -->

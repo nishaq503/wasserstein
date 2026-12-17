@@ -30,6 +30,26 @@ the `wasserstein` Rust crate, reached directly (Rust, WASM) or through a
 single stable C ABI (`wasserstein-ffi`). The strategy is recorded in
 [docs/adr/0003](docs/adr/0003-pyo3-for-python-cabi-for-rest.md).
 
+## Performance
+
+End-to-end `wasserstein()` on uniform histograms, measured with the crate's
+criterion suite on an Apple M1 Max (macOS 26, rustc 1.100; 10 samples, 95%
+CI):
+
+| Dimension | Grid | Cells | Network edges | End-to-end time |
+| --------- | ---- | ----- | ------------- | --------------- |
+| 1D | 64 | 64 | 4.1K | 82.6 µs |
+| 1D | 4096 | 4.1K | 16.8M | 2.91 s |
+| 2D | 16 | 256 | 8.2K | 725 µs |
+| 2D | 128 | 16.4K | 4.2M | 602 ms |
+
+Time tracks the (d+1)-partite network's edge count, and the min-cost max-flow
+**solve** dominates end-to-end; a one-pass smoke run of the full sweep put a
+cost cliff at d=2 n=256 (~8 min per iteration). Phase-by-phase scaling
+(d = 1..5), mass patterns, and peak-RSS methodology live in
+[docs/benchmarks.md](docs/benchmarks.md); reproduce with
+`cargo bench -p wasserstein`.
+
 ## Repository layout
 
 - `crates/wasserstein` — core library: builds the (d+1)-partite flow network

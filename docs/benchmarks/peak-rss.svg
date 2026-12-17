@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" font-family="sans-serif">
+  <text x="70" y="24" font-size="15" font-weight="600" fill="#768390">Peak process RSS by grid size (observed)</text>
+
+  <!-- gridlines: 0..12 GB -->
+  <g stroke="#768390" stroke-opacity="0.25">
+    <line x1="70" y1="273.3" x2="560" y2="273.3"/>
+    <line x1="70" y1="226.7" x2="560" y2="226.7"/>
+    <line x1="70" y1="180" x2="560" y2="180"/>
+    <line x1="70" y1="133.3" x2="560" y2="133.3"/>
+    <line x1="70" y1="86.7" x2="560" y2="86.7"/>
+    <line x1="70" y1="40" x2="560" y2="40"/>
+  </g>
+
+  <!-- y tick labels -->
+  <g font-size="12" fill="#768390" text-anchor="end">
+    <text x="62" y="324">0</text>
+    <text x="62" y="277.3">2</text>
+    <text x="62" y="230.7">4</text>
+    <text x="62" y="184">6</text>
+    <text x="62" y="137.3">8</text>
+    <text x="62" y="90.7">10</text>
+    <text x="62" y="44">12</text>
+  </g>
+
+  <!-- axes -->
+  <g stroke="#768390">
+    <line x1="70" y1="40" x2="70" y2="320"/>
+    <line x1="70" y1="320" x2="560" y2="320"/>
+  </g>
+  <text x="20" y="180" font-size="13" fill="#768390" text-anchor="middle" transform="rotate(-90 20 180)">peak RSS (GB)</text>
+
+  <!-- bars -->
+  <rect x="115" y="201" width="90" height="119" fill="#54aeff"/>
+  <rect x="270" y="63.3" width="90" height="256.7" fill="#54aeff"/>
+  <rect x="425" y="189.3" width="90" height="130.7" fill="#54aeff"/>
+
+  <!-- value labels -->
+  <g font-size="13" font-weight="600" fill="#768390" text-anchor="middle">
+    <text x="160" y="193">5.1 GB</text>
+    <text x="315" y="55">11.0 GB</text>
+    <text x="470" y="181">5.6 GB</text>
+  </g>
+
+  <!-- x labels -->
+  <g font-size="12.5" fill="#768390" text-anchor="middle">
+    <text x="160" y="342">d=2 n=256</text>
+    <text x="315" y="342">d=4 n=32</text>
+    <text x="470" y="342">d=5 n=16</text>
+  </g>
+
+  <text x="70" y="368" font-size="11.5" fill="#768390">Observed process RSS during the one-pass smoke run —</text>
+  <text x="70" y="384" font-size="11.5" fill="#768390">not the isolated child-process readings the memory benches produce.</text>
+</svg>
