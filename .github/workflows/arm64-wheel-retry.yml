@@ -1,0 +1,67 @@
+# Retries the macOS arm64 wheel leg of the Release workflow.
+#
+# Hosted macOS arm64 runners are capacity-constrained: the
+# `PyPI wheel (macos-latest)` leg of release.yml is often cancelled
+# unacquired, which fails the whole release run (the release job waits
+# for every wheel before publishing, and immutable releases cannot take
+# the arm64 asset after the fact). This workflow fires when a Release
+# run completes; if that leg did not land, it waits for the pool to free
+# up and re-runs the run's failed jobs — the re-run re-evaluates the
+# skipped downstream jobs (python-publish, github-release), so the
+# wheels and the release complete once the leg is acquired.
+
+name: arm64 wheel retry
+
+on:
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+
+permissions:
+  actions: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  RUN_ID: ${{ github.event.workflow_run.id }}
+  LEG: PyPI wheel (macos-latest)
+
+jobs:
+  retry:
+    name: Retry the arm64 wheel leg
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' ||
+      github.event.workflow_run.conclusion == 'cancelled'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait and re-run until the arm64 wheel leg lands
+        run: |
+          set -euo pipefail
+          leg_conclusion() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" \
+              -q ".jobs[] | select(.name == \"$LEG\") | .conclusion // \"pending\""
+          }
+          for attempt in 1 2 3; do
+            case "$(leg_conclusion)" in
+              success) echo "arm64 wheel leg succeeded; nothing to retry"; exit 0 ;;
+              skipped) echo "arm64 wheel leg skipped; nothing to retry"; exit 0 ;;
+            esac
+            echo "arm64 wheel leg did not land ($(leg_conclusion)); waiting 15 min for the runner pool (attempt $attempt/3)"
+            sleep 900
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/rerun" \
+              -f failed_only=true
+            # Let the re-run start (the API call is async), then wait for
+            # it to settle.
+            sleep 60
+            for i in $(seq 1 90); do
+              status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" -q .status)
+              [ "$status" = "completed" ] && break
+              sleep 60
+            done
+          done
+          final=$(leg_conclusion)
+          if [ "$final" = "success" ]; then
+            echo "arm64 wheel leg landed after a retry"
+          else
+            echo "arm64 wheel leg is still $final after 3 attempts" >&2
+            exit 1
+          fi
