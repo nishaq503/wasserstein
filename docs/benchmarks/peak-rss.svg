@@ -39,34 +39,32 @@
   <polyline points="220.4,327.6 386.6,256.8 552.8,167.2" fill="none" stroke="#f778ba" stroke-width="2"/>
   <polyline points="362.3,267.2 570.1,157.8" fill="none" stroke="#a371f7" stroke-width="2"/>
   <polyline points="251.0,314.4 500.3,192.2" fill="none" stroke="#39c5cf" stroke-width="2"/>
-  <g>
-  <circle cx="154.5" cy="343.5" r="4.5" fill="#54aeff"/>
-  <circle cx="237.6" cy="324.3" r="4.5" fill="#54aeff"/>
-  <circle cx="320.8" cy="291.4" r="4.5" fill="#54aeff"/>
-  <circle cx="403.9" cy="247.2" r="4.5" fill="#54aeff"/>
-  <circle cx="487.0" cy="205.0" r="4.5" fill="#54aeff"/>
-  <circle cx="570.1" cy="159.9" r="4.5" fill="#54aeff"/>
-  <circle cx="653.2" cy="114.2" r="4.5" fill="#54aeff"/>
-  <circle cx="196.1" cy="334.8" r="4.5" fill="#4ac26b"/>
-  <circle cx="320.8" cy="290.2" r="4.5" fill="#4ac26b"/>
-  <circle cx="445.4" cy="226.0" r="4.5" fill="#4ac26b"/>
-  <circle cx="570.1" cy="159.6" r="4.5" fill="#4ac26b"/>
-  <circle cx="220.4" cy="327.6" r="4.5" fill="#f778ba"/>
-  <circle cx="386.6" cy="256.8" r="4.5" fill="#f778ba"/>
-  <circle cx="552.8" cy="167.2" r="4.5" fill="#f778ba"/>
-  <circle cx="362.3" cy="267.2" r="4.5" fill="#a371f7"/>
-  <circle cx="570.1" cy="157.8" r="4.5" fill="#a371f7"/>
-  <circle cx="251.0" cy="314.4" r="4.5" fill="#39c5cf"/>
-  <circle cx="500.3" cy="192.2" r="4.5" fill="#39c5cf"/>
-  </g>
-  <g font-size="12.5" fill="#768390">
-    <text x="653.2" y="92.2" text-anchor="end">d=1 n=4096 — 2.6 GB</text>
+  <circle cx="154.5" cy="343.5" r="3.0" fill="#54aeff"/>
+  <circle cx="237.6" cy="324.3" r="3.0" fill="#54aeff"/>
+  <circle cx="320.8" cy="291.4" r="3.0" fill="#54aeff"/>
+  <circle cx="403.9" cy="247.2" r="3.0" fill="#54aeff"/>
+  <circle cx="487.0" cy="205.0" r="3.0" fill="#54aeff"/>
+  <circle cx="570.1" cy="159.9" r="3.0" fill="#54aeff"/>
+  <circle cx="653.2" cy="114.2" r="3.0" fill="#54aeff"/>
+  <circle cx="196.1" cy="334.8" r="3.0" fill="#4ac26b"/>
+  <circle cx="320.8" cy="290.2" r="3.0" fill="#4ac26b"/>
+  <circle cx="445.4" cy="226.0" r="3.0" fill="#4ac26b"/>
+  <circle cx="570.1" cy="159.6" r="3.0" fill="#4ac26b"/>
+  <circle cx="220.4" cy="327.6" r="3.0" fill="#f778ba"/>
+  <circle cx="386.6" cy="256.8" r="3.0" fill="#f778ba"/>
+  <circle cx="552.8" cy="167.2" r="3.0" fill="#f778ba"/>
+  <circle cx="362.3" cy="267.2" r="3.0" fill="#a371f7"/>
+  <circle cx="570.1" cy="157.8" r="3.0" fill="#a371f7"/>
+  <circle cx="251.0" cy="314.4" r="3.0" fill="#39c5cf"/>
+  <circle cx="500.3" cy="192.2" r="3.0" fill="#39c5cf"/>
+  <g font-size="12.5">
+    <text x="653.2" y="92.2" text-anchor="end" fill="#54aeff">d=1 n=4096 — 2.6 GB</text>
     <line x1="577" y1="157" x2="604" y2="112" stroke="#768390" stroke-width="1"/>
-    <text x="758" y="109" text-anchor="end">d=2 n=128 — 662 MB</text>
+    <text x="758" y="109" text-anchor="end" fill="#4ac26b">d=2 n=128 — 662 MB</text>
     <line x1="556" y1="171" x2="635" y2="196" stroke="#768390" stroke-width="1"/>
-    <text x="640" y="196">d=3 n=32 — 526 MB</text>
-    <text x="562.1" y="149.8" text-anchor="end">d=4 n=16 — 700 MB</text>
-    <text x="495" y="216">d=5 n=8 — 247 MB</text>
+    <text x="640" y="196" fill="#f778ba">d=3 n=32 — 526 MB</text>
+    <text x="562.1" y="149.8" text-anchor="end" fill="#a371f7">d=4 n=16 — 700 MB</text>
+    <text x="495" y="216" fill="#39c5cf">d=5 n=8 — 247 MB</text>
   </g>
   <text x="70" y="432" font-size="11.5" fill="#768390">Peak RSS tracks network edge count (~160-190 bytes/edge past a few MB of baseline).</text>
 </svg>

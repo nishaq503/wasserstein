@@ -86,10 +86,10 @@ Quick-profile run, 2026-12-19 (criterion quick mode; whiskers: 95% CI,
 floored at 4 px where the interval is tighter): time grows superlinearly
 with the network's edge count, and the d=2, d=3,
 and d=4 curves converge near 4.2M edges (0.55–0.78 s) — past this size
-solve time tracks edge count, not the dimension. The hollow amber points
-are each dimension's cliff size (single-iteration wall times, no confidence
-interval); the dashed segments show the jump the quick sweep drops
-(see Profiles).
+solve time tracks edge count, not the dimension. The hollow, dashed
+points — in their dimension's color — are each dimension's cliff size
+(single-iteration wall times, no confidence interval); the dashed
+segments show the jump the quick sweep drops (see Profiles).
 
 The full sweep (all 220 benchmarks, construction/solve/memory phases) was
 stopped partway; the suite re-runs from any state and no partial results are
