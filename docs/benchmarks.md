@@ -366,3 +366,111 @@ for the curves. Plot data (measured 2026-12-20, quick scale; the
 | 5 | 2 | 1 | 12.6 µs | 50.1 µs | 51.6 µs |
 | 5 | 3 | 19 | 250.9 µs | 1.0 ms | 63.2 µs |
 | 5 | 4 | 93 | 3.6 ms | 38.1 ms | 326.7 µs |
+## R binding (issue #23)
+
+`bindings/r/benchmarks/bench.R` measures two things:
+
+- **Binding overhead**: the steady-state per-call time of
+  `Wasserstein::wasserstein()` on uniform histograms, plus a
+  *scalar-floor* probe — a single-cell histogram short-circuits inside the
+  core (zero ground cost, no solve), so it isolates the binding's fixed
+  per-call cost (vector coercion, argument validation, `.Call` dispatch).
+  The overhead against the core is derived from the end-to-end medians
+  recorded above (issue #20; same core through the same C ABI). Timing
+  uses `Sys.time()` with its ~1 µs call overhead calibrated out —
+  `proc.time()` has ~1 ms granularity on this macOS R build.
+- **Exact-solver comparison** on identical inputs: histograms expanded to
+  mass-weighted supports at sizes the competitors can handle. Sparse mass
+  pattern: 10% of grid cells carry integer masses (1–10), both sides share
+  the support and the right side permutes the left's masses within it, so
+  both totals are exactly equal. Fixed seed 21 (R's own RNG stream). The
+  `full` profile lands at ~364 support points per side. Competitors report
+  per-unit-mass distances; ours is mass-scaled (total mass = unit):
+  - `transport::wasserstein1d` — 1D sorting-based. Exact per unit: the
+    core's 1D ground cost is the index distance.
+  - `transport::wasserstein` on `wpp()` measures — exact N-D LP.
+    **Euclidean** ground cost, ours is Manhattan (L1): its values are
+    lower bounds, not the same problem, for d ≥ 2.
+  - `T4transport::wasserstein` / `T4transport::wassersteinD` — exact 1D
+    and N-D (explicit cost matrix) with Manhattan cost: matches our
+    per-unit value at every dimension.
+
+The harness honours the same `WASSERSTEIN_BENCH_PROFILE` convention
+(`quick`/`full`, default `full`; environment, else the repository-root
+`.env`). R profile sizes:
+
+| Profile | Overhead (uniform, grid n^d) | Comparison (sparse, grid n^d) | Calls per measurement |
+| --- | --- | --- | --- |
+| `full` | d1 n64, n4096; d2 n16, n128 | d1 n4096, d2 n64, d3 n16 | 5 / 3 |
+| `quick` | d1 n64; d2 n16 | d1 n1024, d2 n32, d3 n10 | 3 / 2 |
+
+Run from a clean checkout:
+
+```sh
+cd bindings/r
+R CMD INSTALL .                    # stages the cdylib via configure (cargo)
+Rscript benchmarks/bench.R        # full profile
+WASSERSTEIN_BENCH_PROFILE=quick Rscript benchmarks/bench.R
+```
+
+### Results (measured 2026-12-20, full profile, 5/3 calls per measurement)
+
+Environment: Apple M1 Max, Darwin 25.6.0 arm64, R 4.6.2, Wasserstein
+0.1.0, transport 0.15.4, T4transport 0.1.8.
+
+| d | n | cells | binding (median) | core e2e (recorded) | overhead |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 64 | 64 | 90.5 µs | 82.0 µs (#20) | 8.5 µs |
+| 1 | 4096 | 4096 | 2.12 s | 2.14 s (#20) | −24.5 ms |
+| 2 | 16 | 256 | 765.1 µs | 705 µs (#20) | 60.1 µs |
+| 2 | 128 | 16384 | 590.0 ms | 587 ms (#20) | 3.0 ms |
+
+Fixed per-call binding cost (scalar floor, median of 200): 5.0 µs.
+
+| d | n | support pts/side | ours | transport | T4transport |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 4096 | 364 | 103328 / 2.61 s | 54.3546 / 428.9 µs | 54.3546 / 7.1 ms |
+| 2 | 64 | 364 | 4171 / 71.9 ms | 1.76769 / 10.6 ms | 2.19411 / 7.9 ms |
+| 3 | 16 | 364 | 2145 / 31.3 ms | 0.813611 / 12.0 ms | 1.12835 / 7.7 ms |
+
+- **The binding is essentially free**: scalar floor 5.0 µs; end-to-end
+  against the recorded core medians: +8.5 µs (d1 n64), −24.5 ms (d1 n4096,
+  measured *faster*), +60.1 µs (d2 n16), +3.0 ms / +0.5% (d2 n128) — mixed
+  signs, the same cross-process context spread as the Python binding's
+  ±5%.
+- **1D is where competitors win big**: transport's sorting path is 428.9 µs
+  vs our 2.61 s at n = 4096 (dense n² construction); T4transport 7.1 ms.
+  The same wall as #20/#21.
+- **N-D at ~364 points: T4transport fastest** (7.7–7.9 ms), transport
+  10.6–12.0 ms, ours 31.3–71.9 ms — the dense-support formulation
+  advantage, the same one #21's POT comparison shows.
+- Cost-model caveat: against transport N-D the comparison is speed +
+  Euclidean lower bound, not value-for-value; against transport 1D and
+  T4transport (Manhattan) it is exact per unit mass.
+
+Plots: the comparison is charted per dimension — solver time vs. n,
+d = 1..5 — in `bindings/r/README.md` ("Benchmarks"). Regenerate with
+`bindings/r/benchmarks/plots.R` on the plot grid (`PLOT_NS`) at the quick
+recording scale: each dimension's n keeps n^d ≈ 1024, so the sparse
+expansion lands at ~20–100 support points per side — the range of the
+comparison recorded above — with three sizes per dimension for the
+curves; the median of 20 timed calls per measurement. Plot data (measured
+2026-12-20, quick scale; the `plots.R` output):
+
+| d | n | support pts/side | ours | transport | T4transport |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 64 | 6 | 142.5 µs | 186.7 µs | 38.0 µs |
+| 1 | 256 | 31 | 3.5 ms | 201.6 µs | 110.1 µs |
+| 1 | 1024 | 100 | 123.6 ms | 234.6 µs | 620.1 µs |
+| 2 | 8 | 6 | 38.0 µs | 288.5 µs | 37.7 µs |
+| 2 | 16 | 31 | 444.3 µs | 493.4 µs | 97.0 µs |
+| 2 | 32 | 100 | 4.0 ms | 1.4 ms | 615.6 µs |
+| 3 | 4 | 6 | 35.9 µs | 274.5 µs | 35.4 µs |
+| 3 | 6 | 23 | 215.2 µs | 393.9 µs | 61.9 µs |
+| 3 | 10 | 98 | 2.7 ms | 1.4 ms | 637.5 µs |
+| 4 | 3 | 6 | 47.4 µs | 275.4 µs | 37.2 µs |
+| 4 | 4 | 31 | 451.4 µs | 479.3 µs | 86.1 µs |
+| 4 | 5 | 65 | 1.1 ms | 892.5 µs | 267.0 µs |
+| 5 | 2 | 3 | 21.0 µs | 249.1 µs | 34.1 µs |
+| 5 | 3 | 30 | 346.7 µs | 474.1 µs | 84.2 µs |
+| 5 | 4 | 100 | 2.8 ms | 1.5 ms | 565.1 µs |

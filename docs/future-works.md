@@ -207,4 +207,20 @@ setups on crates.io, PyPI, and npm (publisher = this repository, workflow =
   speed plus a Euclidean lower bound for d ≥ 2, not an exact match (POT and
   scipy 1D do match exactly). *Revisit if* scipy grows a ground-cost
   parameter for `wasserstein_distance_nd` or the core gains an L2 cost
-  option (then: rerun the comparison value-for-value).
+  option (then: rerun the comparison value-for-value).- **The R binding's overhead attribution is cross-process, like #21's**:
+  the recorded end-to-end medians sit +0.5–10% above the #20 core medians
+  with mixed signs (d1 n4096 measured *faster* than the recorded value),
+  so the spread is measurement context, not binding cost; the scalar-floor
+  probe (5.0 µs) bounds the fixed per-call cost. The #14 note suggested
+  timing the core in-process via `.Call`; the harness instead reuses the
+  #20 medians (the #21 shape) because the R binding's `.Call` path *is*
+  the core path — the wrapper's checks are what the scalar floor measures.
+  *Revisit if* an overhead regression gate above ~5% is wanted (then:
+  expose a raw-ffi entry point to time directly via `.Call`, or re-measure
+  the #20 medians same-day as the binding run).
+- **transport's N-D path fixes the Euclidean ground cost**: the `wpp()`
+  route takes no cost matrix (`costm` applies only to numeric/1D inputs),
+  so the d ≥ 2 comparison reports speed plus a Euclidean lower bound, not
+  value-for-value (transport 1D and T4transport match exactly). *Revisit
+  if* transport grows a multi-d cost-matrix API or the core gains an L2
+  cost option (then: rerun the comparison value-for-value).
