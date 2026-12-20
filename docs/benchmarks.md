@@ -82,8 +82,9 @@ Measured 2026-12-17 on the environment above; 10 samples per benchmark,
 
 ![End-to-end time vs. network size — quick profile run](benchmarks/e2e-scaling.svg)
 
-Quick-profile run, 2026-12-19 (criterion quick mode; whiskers: 95% CI):
-time grows superlinearly with the network's edge count, and the d=2, d=3,
+Quick-profile run, 2026-12-19 (criterion quick mode; whiskers: 95% CI,
+floored at 4 px where the interval is tighter): time grows superlinearly
+with the network's edge count, and the d=2, d=3,
 and d=4 curves converge near 4.2M edges (0.55–0.78 s) — past this size
 solve time tracks edge count, not the dimension. The hollow amber points
 are each dimension's cliff size (single-iteration wall times, no confidence
