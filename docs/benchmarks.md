@@ -99,9 +99,17 @@ observed:
   ~8 min per end-to-end iteration, versus 602 ms at n=128 — Network Simplex
   pivoting degenerates as vertex count and mass units grow together.
 - Process RSS peaked around 5.1 GB at d=2 n=256, ~11 GB at d=4 n=32, and
-  ~5.6 GB at d=5 n=16 during solve (not the isolated child-process readings
-  the `memory` benches will produce on a full run).
+  ~5.6 GB at d=5 n=16 during solve (the isolated child-process readings are
+  charted below).
 
-![Peak process RSS by grid size](benchmarks/peak-rss.svg)
+![Peak process RSS by network size — quick sweep](benchmarks/peak-rss.svg)
+
+Isolated child-process peak RSS for the quick sweep (2026-12-19, one sample
+per size). The criterion `memory` benches time the child and discard its RSS
+reading, so these numbers come from the same child mode run directly. Peak
+RSS tracks the network's edge count at ~160–190 bytes per edge past a few MB
+of process baseline: d=1 n=4096 2.6 GB, d=2 n=128 662 MB, d=3 n=32 526 MB,
+d=4 n=16 700 MB, d=5 n=8 247 MB. The memory cliff therefore follows the same
+edge-count wall as the time cliff.
 
 <!-- RESULTS:END -->

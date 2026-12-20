@@ -1,53 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" font-family="sans-serif">
-  <text x="70" y="24" font-size="15" font-weight="600" fill="#768390">Peak process RSS by grid size (observed)</text>
-
-  <!-- gridlines: 0..12 GB -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" font-family="sans-serif">
+  <text x="70" y="24" font-size="15" font-weight="600" fill="#768390">Peak process RSS by network size (quick sweep)</text>
+  <text x="76" y="44" font-size="12" fill="#768390">isolated child-process peak RSS (getrusage), single sample per size — 2026-12-19</text>
   <g stroke="#768390" stroke-opacity="0.25">
-    <line x1="70" y1="273.3" x2="560" y2="273.3"/>
-    <line x1="70" y1="226.7" x2="560" y2="226.7"/>
-    <line x1="70" y1="180" x2="560" y2="180"/>
-    <line x1="70" y1="133.3" x2="560" y2="133.3"/>
-    <line x1="70" y1="86.7" x2="560" y2="86.7"/>
-    <line x1="70" y1="40" x2="560" y2="40"/>
+    <line x1="70" y1="374.0" x2="690" y2="374.0"/>
+    <line x1="70" y1="298.0" x2="690" y2="298.0"/>
+    <line x1="70" y1="222.0" x2="690" y2="222.0"/>
+    <line x1="70" y1="146.0" x2="690" y2="146.0"/>
+    <line x1="70" y1="70.0" x2="690" y2="70.0"/>
   </g>
-
-  <!-- y tick labels -->
   <g font-size="12" fill="#768390" text-anchor="end">
-    <text x="62" y="324">0</text>
-    <text x="62" y="277.3">2</text>
-    <text x="62" y="230.7">4</text>
-    <text x="62" y="184">6</text>
-    <text x="62" y="137.3">8</text>
-    <text x="62" y="90.7">10</text>
-    <text x="62" y="44">12</text>
+    <text x="62" y="378.0">1 MB</text>
+    <text x="62" y="302.0">10 MB</text>
+    <text x="62" y="226.0">100 MB</text>
+    <text x="62" y="150.0">1 GB</text>
+    <text x="62" y="74.0">10 GB</text>
   </g>
-
-  <!-- axes -->
   <g stroke="#768390">
-    <line x1="70" y1="40" x2="70" y2="320"/>
-    <line x1="70" y1="320" x2="560" y2="320"/>
+    <line x1="70" y1="70" x2="70" y2="374"/>
+    <line x1="70" y1="374" x2="690" y2="374"/>
+    <line x1="70.0" y1="374" x2="70.0" y2="379"/>
+    <line x1="208.0" y1="374" x2="208.0" y2="379"/>
+    <line x1="346.1" y1="374" x2="346.1" y2="379"/>
+    <line x1="484.1" y1="374" x2="484.1" y2="379"/>
+    <line x1="622.2" y1="374" x2="622.2" y2="379"/>
   </g>
-  <text x="20" y="180" font-size="13" fill="#768390" text-anchor="middle" transform="rotate(-90 20 180)">peak RSS (GB)</text>
-
-  <!-- bars -->
-  <rect x="115" y="201" width="90" height="119" fill="#54aeff"/>
-  <rect x="270" y="63.3" width="90" height="256.7" fill="#54aeff"/>
-  <rect x="425" y="189.3" width="90" height="130.7" fill="#54aeff"/>
-
-  <!-- value labels -->
-  <g font-size="13" font-weight="600" fill="#768390" text-anchor="middle">
-    <text x="160" y="193">5.1 GB</text>
-    <text x="315" y="55">11.0 GB</text>
-    <text x="470" y="181">5.6 GB</text>
+  <g font-size="12" fill="#768390" text-anchor="middle">
+    <text x="70.0" y="394">1K</text>
+    <text x="208.0" y="394">10K</text>
+    <text x="346.1" y="394">100K</text>
+    <text x="484.1" y="394">1M</text>
+    <text x="622.2" y="394">10M</text>
   </g>
-
-  <!-- x labels -->
-  <g font-size="12.5" fill="#768390" text-anchor="middle">
-    <text x="160" y="342">d=2 n=256</text>
-    <text x="315" y="342">d=4 n=32</text>
-    <text x="470" y="342">d=5 n=16</text>
+  <text x="380" y="414" font-size="13" fill="#768390" text-anchor="middle">network edges (log scale)</text>
+  <text x="22" y="222" font-size="13" fill="#768390" text-anchor="middle" transform="rotate(-90 22 222)">peak RSS (GB, log scale)</text>
+  <!-- per-dimension trend lines -->
+  <polyline points="154.5,343.5 237.6,324.3 320.8,291.4 403.9,247.2 487.0,205.0 570.1,159.9 653.2,114.2" fill="none" stroke="#54aeff" stroke-width="2"/>
+  <polyline points="196.1,334.8 320.8,290.2 445.4,226.0 570.1,159.6" fill="none" stroke="#4ac26b" stroke-width="2"/>
+  <polyline points="220.4,327.6 386.6,256.8 552.8,167.2" fill="none" stroke="#f778ba" stroke-width="2"/>
+  <polyline points="362.3,267.2 570.1,157.8" fill="none" stroke="#a371f7" stroke-width="2"/>
+  <polyline points="251.0,314.4 500.3,192.2" fill="none" stroke="#39c5cf" stroke-width="2"/>
+  <g>
+  <circle cx="154.5" cy="343.5" r="4.5" fill="#54aeff"/>
+  <circle cx="237.6" cy="324.3" r="4.5" fill="#54aeff"/>
+  <circle cx="320.8" cy="291.4" r="4.5" fill="#54aeff"/>
+  <circle cx="403.9" cy="247.2" r="4.5" fill="#54aeff"/>
+  <circle cx="487.0" cy="205.0" r="4.5" fill="#54aeff"/>
+  <circle cx="570.1" cy="159.9" r="4.5" fill="#54aeff"/>
+  <circle cx="653.2" cy="114.2" r="4.5" fill="#54aeff"/>
+  <circle cx="196.1" cy="334.8" r="4.5" fill="#4ac26b"/>
+  <circle cx="320.8" cy="290.2" r="4.5" fill="#4ac26b"/>
+  <circle cx="445.4" cy="226.0" r="4.5" fill="#4ac26b"/>
+  <circle cx="570.1" cy="159.6" r="4.5" fill="#4ac26b"/>
+  <circle cx="220.4" cy="327.6" r="4.5" fill="#f778ba"/>
+  <circle cx="386.6" cy="256.8" r="4.5" fill="#f778ba"/>
+  <circle cx="552.8" cy="167.2" r="4.5" fill="#f778ba"/>
+  <circle cx="362.3" cy="267.2" r="4.5" fill="#a371f7"/>
+  <circle cx="570.1" cy="157.8" r="4.5" fill="#a371f7"/>
+  <circle cx="251.0" cy="314.4" r="4.5" fill="#39c5cf"/>
+  <circle cx="500.3" cy="192.2" r="4.5" fill="#39c5cf"/>
   </g>
-
-  <text x="70" y="368" font-size="11.5" fill="#768390">Observed process RSS during the one-pass smoke run —</text>
-  <text x="70" y="384" font-size="11.5" fill="#768390">not the isolated child-process readings the memory benches produce.</text>
+  <g font-size="12.5" fill="#768390">
+    <text x="653.2" y="92.2" text-anchor="end">d=1 n=4096 — 2.6 GB</text>
+    <line x1="577" y1="157" x2="604" y2="112" stroke="#768390" stroke-width="1"/>
+    <text x="758" y="109" text-anchor="end">d=2 n=128 — 662 MB</text>
+    <line x1="556" y1="171" x2="635" y2="196" stroke="#768390" stroke-width="1"/>
+    <text x="640" y="196">d=3 n=32 — 526 MB</text>
+    <text x="562.1" y="149.8" text-anchor="end">d=4 n=16 — 700 MB</text>
+    <text x="495" y="216">d=5 n=8 — 247 MB</text>
+  </g>
+  <text x="70" y="432" font-size="11.5" fill="#768390">Peak RSS tracks network edge count (~160-190 bytes/edge past a few MB of baseline).</text>
 </svg>
