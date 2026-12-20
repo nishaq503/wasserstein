@@ -80,11 +80,15 @@ Measured 2026-12-17 on the environment above; 10 samples per benchmark,
 | e2e | 2 | 16 | 256 | 8.2K | 725 µs | 721–733 µs |
 | e2e | 2 | 128 | 16.4K | 4.2M | 602 ms | 599–607 ms |
 
-![End-to-end time vs. network size](benchmarks/e2e-scaling.svg)
+![End-to-end time vs. network size — quick profile run](benchmarks/e2e-scaling.svg)
 
-Time grows superlinearly with the network's edge count; the amber point
-(d=2 n=256, observed wall time — no confidence interval) is the cliff
-described below.
+Quick-profile run, 2026-12-19 (criterion quick mode; whiskers: 95% CI):
+time grows superlinearly with the network's edge count, and the d=2, d=3,
+and d=4 curves converge near 4.2M edges (0.55–0.78 s) — past this size
+solve time tracks edge count, not the dimension. The hollow amber points
+are each dimension's cliff size (single-iteration wall times, no confidence
+interval); the dashed segments show the jump the quick sweep drops
+(see Profiles).
 
 The full sweep (all 220 benchmarks, construction/solve/memory phases) was
 stopped partway; the suite re-runs from any state and no partial results are
