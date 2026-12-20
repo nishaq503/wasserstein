@@ -5,7 +5,15 @@ use std::path::{Path, PathBuf};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut cfg = cc::Build::new();
-    cfg.file("mcmf.cpp").include(".").opt_level(3).cpp(true);
+    // The solver sources need C++11 (`<cstdint>` with the `std::` names);
+    // older default standards (e.g. gcc 5's gnu++98) reject them. c++14 is
+    // the lowest standard every supported compiler family accepts (MSVC has
+    // no c++11).
+    cfg.file("mcmf.cpp")
+        .include(".")
+        .opt_level(3)
+        .cpp(true)
+        .std("c++14");
 
     if std::env::var("TARGET").unwrap_or_default() == "wasm32-unknown-unknown" {
         configure_wasm(&mut cfg)?;
