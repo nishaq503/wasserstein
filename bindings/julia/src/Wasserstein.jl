@@ -2,24 +2,31 @@
 Julia binding over the `wasserstein-ffi` C ABI.
 
 [`wasserstein`](@ref) computes the Kantorovich–Wasserstein distance between
-two histograms of arbitrary dimensionality. The shared library is compiled
-by `deps/build.jl` at package install; see `docs/adr/0003` for the binding
-strategy.
+two histograms of arbitrary dimensionality. The native library ships
+prebuilt through `wasserstein_ffi_jll`; see `docs/adr/0007` for the
+distribution decision and `docs/adr/0003` for the ABI itself.
 """
 module Wasserstein
 
-using Scratch: @get_scratch!
+import wasserstein_ffi_jll
 
 export wasserstein, WassersteinError
 
-# The installed package directory may be read-only, so the cdylib staged by
-# `deps/build.jl` lives in the package's named Scratch space (created on
-# load); the first call dlopens it.
-const _LIB = joinpath(
-    @get_scratch!("wasserstein-ffi"),
-    Sys.iswindows() ? "wasserstein_ffi.dll" :
-    Sys.isapple() ? "libwasserstein_ffi.dylib" : "libwasserstein_ffi.so",
-)
+# The JLL defines its product symbols only on the platforms it builds for;
+# elsewhere the JLL loads with `is_available() == false` and no product
+# symbol exists. The library path is therefore resolved lazily, so the module
+# loads everywhere and every call on an unsupported platform raises a clear
+# error instead.
+function _lib()
+    if !wasserstein_ffi_jll.is_available()
+        error(
+            "Wasserstein.jl has no prebuilt native library for this platform " *
+            "($(Base.BinaryPlatforms.triplet(Base.BinaryPlatforms.HostPlatform()))); " *
+            "wasserstein_ffi_jll provides no artifact here.",
+        )
+    end
+    return wasserstein_ffi_jll.libwasserstein_ffi
+end
 
 """
 Raised when the transport problem is rejected (shape mismatch, unbalanced
@@ -37,10 +44,10 @@ Base.showerror(io::IO, e::WassersteinError) =
 # The FFI error slot is thread-local and holds the most recent failed
 # message; the returned string is caller-owned.
 function _last_message()
-    ptr = ccall((:wasserstein_last_error_message, _LIB), Ptr{Cchar}, ())
+    ptr = ccall((:wasserstein_last_error_message, _lib()), Ptr{Cchar}, ())
     ptr == C_NULL && return "no error message from the FFI layer"
     message = unsafe_string(ptr)
-    ccall((:wasserstein_free_string, _LIB), Cvoid, (Ptr{Cchar},), ptr)
+    ccall((:wasserstein_free_string, _lib()), Cvoid, (Ptr{Cchar},), ptr)
     return message
 end
 
@@ -72,7 +79,7 @@ function wasserstein(
     right_shape = Cint[reverse(size(right))...]
     out = Ref{Cdouble}(0)
     status = ccall(
-        (:wasserstein_distance, _LIB),
+        (:wasserstein_distance, _lib()),
         Cuint,
         (Ptr{Cdouble}, Ptr{Cint}, Cint, Ptr{Cdouble}, Ptr{Cint}, Cint, Ptr{Cdouble}),
         pointer(left),

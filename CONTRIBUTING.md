@@ -82,6 +82,10 @@ Manual steps the workflow cannot do for you:
 - **Julia**: JuliaRegistrator opens (and updates) a PR against
   JuliaRegistries/General; it merges automatically once RegistryCI passes.
   A **new** package also carries a 3-day waiting period before the bot
-  merges, so `Pkg.add` works only after that.
+  merges, so `Pkg.add` works only after that. The native library is
+  distributed as `wasserstein_ffi_jll` from the Yggdrasil recipe
+  `W/wasserstein_ffi` (ADR-0007): a `wasserstein-ffi` release needs that
+  recipe updated and the JLL registered before `Wasserstein.jl` can be
+  re-registered.
 - **CRAN**: submission stays manual (web form); the workflow attaches the
   checked tarball to the GitHub release.

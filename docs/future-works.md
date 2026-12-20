@@ -125,16 +125,12 @@ setups on crates.io, PyPI, and npm (publisher = this repository, workflow =
   checked on real arm64 hardware. *Revisit if* the x64 pool also gets
   constrained, cross-compilation breaks, or an arm64 runtime regression
   slips through (then: self-hosted arm64 Mac, or an arm64 smoke-test job).
-- **Julia install needs a Rust toolchain**: `Pkg.add("Wasserstein")` compiles
-  the cdylib from source (`deps/build.jl`, cargo on PATH); prebuilt artifacts
-  would remove that requirement. *Revisit if* BinaryBuilder JLL prebuilts
-  become desirable (the deferred option behind ADR-0003) or toolchain-less
-  installs become a complaint.
-- **Scratch space is garbage-collectable**: the staged cdylib lives in a
-  named Scratch space; if it is collected while an environment still resolves
-  the package, calls fail until `Pkg.build()` reruns. *Revisit if* users
-  report missing libraries after GC (then: re-stage on load, or move to Pkg
-  artifacts).
+- **`wasserstein_ffi_jll` does not build Windows**: the Yggdrasil recipe
+  excludes Windows per the General registration review
+  (JuliaRegistries/General#181001); on those platforms `is_available()` is
+  false and `Wasserstein.jl` raises a clear error on first use. *Revisit if*
+  a Windows install is requested (then: verify a Windows build in CI and drop
+  the recipe's platform filter).
 - **R install needs a Rust toolchain**: in-repo installs (devtools/remotes
   from a checkout) compile the cdylib via `configure` (cargo on PATH); only
   the pre-staged tarball installs without it. *Revisit if* prebuilt artifacts

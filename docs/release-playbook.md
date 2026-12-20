@@ -162,6 +162,11 @@ flowchart LR
   guidelines pass; you do not need a human reviewer. All package +
   AutoMerge checks green + MERGEABLE means it is waiting on the bot's
   periodic pass.
+- ℹ️ **The native library is a JLL dependency.** `Wasserstein.jl` links
+  `wasserstein_ffi_jll` (Yggdrasil recipe `W/wasserstein_ffi`, ADR-0007).
+  A release that changes `wasserstein-ffi` needs the Yggdrasil recipe updated
+  and merged first (the JLL then auto-registers in General), and the
+  re-registration trigger only then picks up the new library.
 
 ### GitHub release (assets)
 

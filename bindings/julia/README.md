@@ -8,7 +8,7 @@ to one dimension, and Sinkhorn-style methods approximate the transport.
 
 Julia binding over the [`wasserstein-ffi`](https://crates.io/crates/wasserstein-ffi)
 C ABI of the [`wasserstein`](https://crates.io/crates/wasserstein) Rust core
-(see `docs/adr/0003` in the repository).
+(see `docs/adr/0003` and `docs/adr/0007` in the repository).
 
 ## Install
 
@@ -16,12 +16,12 @@ C ABI of the [`wasserstein`](https://crates.io/crates/wasserstein) Rust core
 ] add Wasserstein
 ```
 
-The package compiles the Rust core at install time (`deps/build.jl`), so a
-**Rust toolchain (cargo) must be on PATH**. A registry install fetches the
-pinned Rust sources from the repository over the network; a development
-checkout builds from the local cargo workspace instead. The compiled library
-is staged in the package's named [Scratch](https://github.com/JuliaLang/Scratch.jl)
-space and `dlopen`ed on first use.
+The native library ships **prebuilt**: `Pkg` downloads the matching artifact
+from [`wasserstein_ffi_jll`](https://github.com/JuliaBinaryWrappers/wasserstein_ffi_jll.jl),
+built in [Yggdrasil](https://github.com/JuliaPackaging/Yggdrasil), so no Rust
+toolchain or C++ compiler is needed. Windows artifacts are not built yet; on
+platforms without one, `wasserstein_ffi_jll.is_available()` is `false` and
+the first `wasserstein` call raises a clear error.
 
 ## Quickstart
 
@@ -123,6 +123,15 @@ harness docstring for the one-time setup).
 - `WassersteinError <: Exception` with `status` and `message` fields.
 - Docstring: `?Wasserstein.wasserstein`
 
+## AI assistance
+
+This package's JLL-based distribution — the binding rewrite, its tests, and
+the accompanying `wasserstein_ffi_jll` Yggdrasil recipe — was developed with
+assistance from a large language model, with the maintainer reviewing every
+change.
+
 ## License
 
 MIT — see the repository [LICENSE](https://github.com/nishaq503/wasserstein/blob/main/LICENSE).
+The vendored LEMON solver sources are under the Boost Software License 1.0 —
+see the [LEMON LICENSE](https://github.com/nishaq503/wasserstein/blob/main/crates/wasserstein/lemon/LICENSE).

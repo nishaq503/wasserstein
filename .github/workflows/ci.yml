@@ -113,16 +113,14 @@ jobs:
       JULIA_PKG_SERVER_REGISTRY_PREFERENCE: conservative
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
       - uses: julia-actions/setup-julia@v3
         with:
           version: "1.10" # LTS
       - uses: julia-actions/cache@v3
-      - name: Build the cdylib and run the test suite
+      - name: Run the test suite (native library from wasserstein_ffi_jll)
         working-directory: bindings/julia
         run: |
-          julia --project=. -e 'using Pkg; Pkg.build(); Pkg.test()'
+          julia --project=. -e 'using Pkg; Pkg.test()'
 
   julia-standalone:
     name: Julia (standalone registry install)
@@ -131,8 +129,6 @@ jobs:
       JULIA_PKG_SERVER_REGISTRY_PREFERENCE: conservative
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
       - uses: julia-actions/setup-julia@v3
         with:
           version: "1.10" # LTS
@@ -140,11 +136,11 @@ jobs:
       - name: Install from a copy outside the repo (registry simulation)
         run: |
           # A registry install lands in ~/.julia/packages/<name>/<hash>/, where
-          # the cargo workspace is absent; deps/build.jl must then fetch the
-          # pinned Rust sources via its standalone mode.
+          # the cargo workspace is absent; the native library comes from the
+          # wasserstein_ffi_jll artifact instead of a cargo build.
           cp -R bindings/julia "$RUNNER_TEMP/standalone-pkg"
           cd "$RUNNER_TEMP/standalone-pkg"
-          julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.build(); Pkg.test()'
+          julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.test()'
 
   r:
     name: R bindings (R CMD check)

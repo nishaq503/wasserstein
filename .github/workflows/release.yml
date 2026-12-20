@@ -262,8 +262,6 @@ jobs:
       JULIA_PKG_SERVER_REGISTRY_PREFERENCE: conservative
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
       - uses: julia-actions/setup-julia@v3
         with:
           version: "1.10" # LTS
@@ -272,7 +270,7 @@ jobs:
         run: |
           cp -R bindings/julia "$RUNNER_TEMP/standalone-pkg"
           cd "$RUNNER_TEMP/standalone-pkg"
-          julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.build(); Pkg.test()'
+          julia --project=. -e 'using Pkg; Pkg.instantiate(); Pkg.test()'
       - name: Register via JuliaRegistrator
         if: env.PUBLISH == 'true'
         env:

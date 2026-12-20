@@ -72,6 +72,10 @@ the M2 regressions (22/88/12/20/8), error cases, and view inputs; the CI
 `julia` job pins the 1.10 LTS, builds with `Pkg.build()` (Pkg.test does not
 build), and runs `Pkg.test()`.
 
+Superseded in part by ADR-0007: the cdylib is distributed as
+`wasserstein_ffi_jll` instead of being compiled by `deps/build.jl` at install
+time.
+
 ## Implementation (M6)
 
 The R binding landed as the `Wasserstein` package in `bindings/r`: a

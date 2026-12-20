@@ -233,7 +233,7 @@ function cdylib_solve(
     out::Ref{Cdouble},
 )
     status = ccall(
-        (:wasserstein_distance, Wasserstein._LIB),
+        (:wasserstein_distance, Wasserstein._lib()),
         Cuint,
         (Ptr{Cdouble}, Ptr{Cint}, Cint, Ptr{Cdouble}, Ptr{Cint}, Cint, Ptr{Cdouble}),
         pointer(left),
