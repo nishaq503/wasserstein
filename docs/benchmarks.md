@@ -212,6 +212,35 @@ Findings:
   bound, not value-for-value; against POT (Manhattan cost matrix) and
   scipy 1D it is exact.
 
+Plots: the comparison is charted per dimension — solver time vs. n,
+d = 1..5 — in `crates/wasserstein-python/README.md` ("Benchmarks").
+Regenerate with `crates/wasserstein-python/benchmarks/plots.py` on the
+plot grid (`PLOT_NS`) at the quick recording scale: each dimension's n
+keeps n^d ≈ 1024, so the sparse expansion lands at ~20–100 support
+points per side — the range of the quick-profile comparison recorded
+above — with three sizes per dimension for the curves; the median of 20
+timed calls per measurement (the quick profile's 2-call median is too
+noisy at the µs scale). Plot data (measured 2026-12-20, quick scale; the
+`plots.py` output):
+
+| d | n | support pts/side | ours | scipy | POT emd2 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 64 | 8 | 135.8 µs | 17.9 µs | 47.1 µs |
+| 1 | 256 | 31 | 3.4 ms | 19.2 µs | 70.4 µs |
+| 1 | 1024 | 107 | 113.6 ms | 23.3 µs | 320.4 µs |
+| 2 | 8 | 8 | 33.8 µs | 1.1 ms | 45.9 µs |
+| 2 | 16 | 31 | 353.9 µs | 5.2 ms | 75.0 µs |
+| 2 | 32 | 107 | 4.3 ms | 82.5 ms | 495.8 µs |
+| 3 | 4 | 8 | 31.0 µs | 1.1 ms | 45.7 µs |
+| 3 | 6 | 26 | 220.8 µs | 4.0 ms | 63.9 µs |
+| 3 | 10 | 104 | 2.6 ms | 81.5 ms | 509.5 µs |
+| 4 | 3 | 10 | 68.5 µs | 1.3 ms | 46.0 µs |
+| 4 | 4 | 31 | 306.8 µs | 5.3 ms | 72.5 µs |
+| 4 | 5 | 67 | 1.3 ms | 26.8 ms | 188.9 µs |
+| 5 | 2 | 2 | 13.8 µs | 606.3 µs | 44.6 µs |
+| 5 | 3 | 31 | 318.7 µs | 5.4 ms | 72.8 µs |
+| 5 | 4 | 107 | 3.4 ms | 81.2 ms | 428.7 µs |
+
 ## Julia binding (issue #22)
 
 `bindings/julia/benchmarks/` measures two things:
