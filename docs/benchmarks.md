@@ -93,15 +93,17 @@ segments show the jump the quick sweep drops (see Profiles).
 
 The full sweep (all 220 benchmarks, construction/solve/memory phases) was
 stopped partway; the suite re-runs from any state and no partial results are
-stale. A one-pass smoke run of all 220 benches (`--test` mode, 38 min wall)
-observed:
+stale. A full-profile run of all 220 benches (criterion default sampling,
+7 h 33 m wall, 2026-12-20) observed:
 
 - A cost cliff at d=2 n=256 (65K cells, 33.5M edges, 131K vertices):
-  ~8 min per end-to-end iteration, versus 602 ms at n=128 — Network Simplex
-  pivoting degenerates as vertex count and mass units grow together.
-- Process RSS peaked around 5.1 GB at d=2 n=256, ~11 GB at d=4 n=32, and
-  ~5.6 GB at d=5 n=16 during solve (the isolated child-process readings are
-  charted below).
+  417 s per end-to-end iteration, versus 587 ms at n=128 — Network Simplex
+  pivoting degenerates as vertex count and mass units grow together. The
+  other cliffs: 19.1 s at d=3 n=64, 121 s at d=4 n=32, 80 s at d=5 n=16.
+- Process RSS peaked around 5.0 GB at d=2 n=256, 7.1 GB at d=3 n=64,
+  10.6 GB at d=4 n=32, and 14.1 GB at d=5 n=16 during solve (isolated
+  child-process readings, 2026-12-20; the quick-sweep readings are charted
+  below).
 
 ![Peak process RSS by network size — quick sweep](benchmarks/peak-rss.svg)
 
