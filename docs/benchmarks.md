@@ -1,9 +1,10 @@
 # Benchmarks
 
-Manual performance measurements for the core `wasserstein` crate (issue #20)
-and the Python binding (issue #21), umbrella #14. No CI bench job — results
-come from `cargo bench -p wasserstein` and the Python harness below on the
-fixed local machine, and are recorded here per run.
+Manual performance measurements for the core `wasserstein` crate (issue #20),
+the Python binding (issue #21), and the Julia binding (issue #22), umbrella
+#14. No CI bench job — results come from `cargo bench -p wasserstein` and the
+Python/Julia harnesses below on the fixed local machine, and are recorded here
+per run.
 
 ## Environment
 
@@ -18,6 +19,8 @@ fixed local machine, and are recorded here per run.
 | ndarray | 0.17.2 |
 | Python | 3.13.17 (uv venv; `wasserstein-distance` 0.1.3 built with maturin) |
 | numpy / scipy / POT | 2.5.5 / 1.18.1 / 0.9.7.post1 |
+| Julia | 1.13.5 (juliaup) |
+| BenchmarkTools / ExactOptimalTransport / Tulip / PythonOT | 1.8.0 / 0.2.5 / 0.9.9 / 0.1.6 |
 
 ## Method
 
@@ -208,3 +211,102 @@ Findings:
   `wasserstein_distance_nd` the comparison is speed + Euclidean lower
   bound, not value-for-value; against POT (Manhattan cost matrix) and
   scipy 1D it is exact.
+
+## Julia binding (issue #22)
+
+`bindings/julia/benchmarks/` measures two things:
+
+- **Binding overhead**, in-process — no cross-process subtraction (the
+  issue #14 note for #22): the steady-state per-call time of
+  `wasserstein()` on uniform histograms against the cdylib solve on the
+  same inputs — a raw `ccall` to `wasserstein_distance` with the binding's
+  Julia-side wrapper excluded (pre-built shape arrays and output ref). The
+  difference is the binding's per-call cost; a *scalar-floor* probe — a
+  single-cell histogram, a trivial problem inside the core — bounds the
+  fixed portion. The recorded core e2e medians (#20) print alongside as a
+  cross-process reference only.
+- **Exact-solver comparison** on identical inputs: histograms expanded to
+  mass-weighted supports at sizes the competitors can handle. The same
+  sparse mass pattern and seed as the Python harness (10% of cells carry
+  integer masses 1–10; the right side permutes the left's masses within
+  the shared support, so both totals are exactly equal), generated with
+  Julia's own RNG. Competitors:
+  - `ExactOptimalTransport.jl` + `Tulip` — independent pure-Julia exact
+    EMD, dense-support bipartite formulation with an explicit Manhattan
+    cost matrix, solved as an LP by Tulip's interior-point method. The
+    interior-point method stops at an optimality tolerance, so its values
+    are approximate: the harness asserts agreement within 1e-6 relative
+    (observed ~1e-8).
+  - `PythonOT.jl` — POT via Julia (`ot.lp.emd2`, network simplex — the
+    same solver as the Python harness above); an interop reference,
+    labelled as such, not an independent implementation. Matches our value
+    exactly at every size.
+
+The harness honours the same `WASSERSTEIN_BENCH_PROFILE` convention
+(`quick`/`full`, default `full`; environment, else the repository-root
+`.env`). Timing uses BenchmarkTools trials: one warm-up evaluation, then
+samples until a 5 s budget or 10 000 samples; the median is reported.
+Only the `quick` profile is recorded below; the `full` profile is
+available and unrecorded.
+
+| Profile | Overhead (uniform, grid n^d) | Comparison (sparse, grid n^d) |
+| --- | --- | --- |
+| `quick` | d1 n64; d2 n16 | d1 n1024, d2 n32, d3 n10 (~90 support pts/side) |
+| `full` | d1 n64, n4096; d2 n16, n128 | d1 n4096, d2 n64, d3 n16 (~410 support pts/side) |
+
+Run from a clean checkout. The PythonOT.jl column needs a Python with POT
+installed, which PyCall must point at (a prerequisite, noted per the issue):
+
+```sh
+cd bindings/julia/benchmarks
+uv venv .venv && uv pip install --python .venv/bin/python pot
+PYTHON=$PWD/.venv/bin/python julia --project=. -e 'using Pkg; Pkg.build("PyCall")'
+julia --project=. bench.jl                               # full profile
+WASSERSTEIN_BENCH_PROFILE=quick julia --project=. bench.jl
+```
+
+The harness's generator, formatter, profile switch, and three-solver
+agreement are covered by its test suite:
+
+```sh
+julia --project=. -e 'using Pkg; Pkg.test()'
+```
+
+### Results (measured 2026-12-20, quick profile, BenchmarkTools medians)
+
+Values agree across solvers wherever the cost models match: ours =
+PythonOT exactly at every size (integer-valued distances), and ours =
+ExactOptimalTransport+Tulip within the interior-point tolerance (asserted
+≤ 1e-6 relative; observed ~1e-8).
+
+| Measurement | d | n | support pts/side | value | time |
+| --- | --- | --- | --- | --- | --- |
+| binding overhead | 1 | 64 | — | — | 83.0 µs (cdylib 83.0 µs; core 82.0 µs) |
+| binding overhead | 2 | 16 | — | — | 736.5 µs (cdylib 736.3 µs; core 705 µs) |
+| binding overhead | — | scalar floor | — | — | **1.1 µs** |
+| comparison | 1 | 1024 | 93 | 11324.0 (all three agree) | ours 101.9 ms · EOT+Tulip 48.7 ms · POT 354.0 µs |
+| comparison | 2 | 32 | 93 | 935.0 (all three agree) | ours 3.5 ms · EOT+Tulip 40.8 ms · POT 406.1 µs |
+| comparison | 3 | 10 | 89 | 680.0 (all three agree) | ours 2.1 ms · EOT+Tulip 38.8 ms · POT 345.8 µs |
+
+Findings:
+
+- **The binding is essentially free, measured in-process**: fixed per-call
+  cost 1.1 µs (scalar floor); the binding-vs-cdylib overhead is 0.1–0.2 µs
+  at both sizes (≤ 0.12% of e2e) — the issue #14 note holds: Julia times
+  the core in-process and needs no cross-reference. The binding e2e agrees
+  with the recorded core medians (#20) within measurement context (83.0 vs
+  82.0 µs; 736.5 vs 705 µs, +4.5% — the same ±5% spread the Python harness
+  saw across processes).
+- **PythonOT (POT) is the fastest exact solver** (~0.35–0.41 ms) for the
+  same reason as #21: it works on the ~90-point expanded support, not the
+  full grid — a formulation advantage, not a faster kernel.
+- **ExactOptimalTransport+Tulip pays ~40 ms of fixed LP cost** regardless
+  of support size (48.7 / 40.8 / 38.8 ms at 93 / 93 / 89 points): the
+  interior-point setup dominates over this size range. At d1 n1024 our
+  dense n² construction (101.9 ms) loses to it — the 1D dense-edge wall
+  (`docs/future-works.md`) visible from the Julia side; at d2/d3 we win
+  decisively (3.5 / 2.1 ms vs ~40 ms).
+- The EMD values are integers at every size (integer masses, integer grid
+  coordinates), and all three solvers land on the same integer: the
+  comparison is exact wherever the ground costs match (Manhattan for all
+  three here).

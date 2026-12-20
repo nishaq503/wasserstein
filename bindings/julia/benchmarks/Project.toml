@@ -1,0 +1,23 @@
+name = "WassersteinBenchmarks"
+uuid = "4afa69e8-9370-4c5a-bdfb-351d44803be2"
+authors = ["Najib Ishaq <nishaq@my.uri.edu>"]
+
+[deps]
+BenchmarkTools = "6e4b80f9-dd63-53aa-95a3-0cdb28fa8baf"
+Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
+ExactOptimalTransport = "24df6009-d856-477c-ac5c-91f668376b31"
+Pkg = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
+PyCall = "438e738f-606a-5dbb-bf0a-cddfbfd45ab0"
+PythonOT = "3c485715-4278-42b2-9b5f-8f00e43c12ef"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Tulip = "6dd1b50a-3aae-11e9-10b5-ef983d2400fa"
+Wasserstein = "40c6c444-3b31-4f09-881c-cf56849f9513"
+
+[sources]
+Wasserstein = {path = ".."}
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]

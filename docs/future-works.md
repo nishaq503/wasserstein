@@ -180,9 +180,27 @@ setups on crates.io, PyPI, and npm (publisher = this repository, workflow =
   end-to-end medians recorded from a separate criterion process (#20); the
   spread is ±5% with no consistent sign (cross-process scheduling/cache
   context), so only the scalar-floor probe (~1.6 µs) is a clean in-process
-  reading. *Revisit if* a sub-µs overhead claim is needed or the Julia/R
-  harnesses (#22, #23) require in-process core timing (they can interop with
-  the core more directly than Python can).
+  reading. The Julia harness (issue #22) resolved this for its surface: it
+  times the cdylib solve in-process (a raw `ccall` with the binding wrapper
+  excluded), so its overhead reading (0.1–0.2 µs) needs no cross-reference.
+  *Revisit if* a sub-µs overhead claim is needed for Python, or the R
+  harness (#23) requires in-process core timing (it can interop with the
+  core more directly than Python can).
+- **The Julia EMD comparison is approximate for the Tulip LP backend**:
+  `ExactOptimalTransport.jl` solves with Tulip's interior-point method,
+  which stops at an optimality tolerance — its cost matches the exact
+  optimum only within ~1e-8 relative at the recorded sizes (the harness
+  asserts ≤ 1e-6 relative). `PythonOT.jl` (POT network simplex) matches
+  exactly and is the value-for-value reference. *Revisit if* a
+  value-for-value claim against an independent pure-Julia implementation
+  is needed (then: tighten Tulip's tolerance or report the deviation
+  bounds explicitly).
+- **The Julia benchmark records quick-profile results only**: the recorded
+  run (docs/benchmarks.md) uses the `quick` profile (~90 support points);
+  the `full` profile (n4096-scale overhead, ~410-point comparisons) runs
+  via `WASSERSTEIN_BENCH_PROFILE=full` but was not recorded. *Revisit if*
+  the published benchmarks need Julia numbers at the core full-sweep
+  sizes, or the R harness (#23) needs comparable sizes.
 - **scipy's N-D comparison is not value-for-value**:
   `scipy.stats.wasserstein_distance_nd` fixes the Euclidean ground cost,
   while the core uses Manhattan (L1), so the recorded comparison reports
