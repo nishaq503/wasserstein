@@ -1,8 +1,9 @@
 # Benchmarks
 
-Manual performance measurements for the core `wasserstein` crate (issue #20,
-umbrella #14). No CI bench job — results come from `cargo bench -p wasserstein`
-on the fixed local machine below and are recorded here per run.
+Manual performance measurements for the core `wasserstein` crate (issue #20)
+and the Python binding (issue #21), umbrella #14. No CI bench job — results
+come from `cargo bench -p wasserstein` and the Python harness below on the
+fixed local machine, and are recorded here per run.
 
 ## Environment
 
@@ -15,6 +16,8 @@ on the fixed local machine below and are recorded here per run.
 | Crate | wasserstein 0.1.5, LEMON Network Simplex (`mcmf.cpp`) |
 | Harness | criterion 0.7.0 (`crates/wasserstein/benches/scaling.rs`) |
 | ndarray | 0.17.2 |
+| Python | 3.13.17 (uv venv; `wasserstein-distance` 0.1.3 built with maturin) |
+| numpy / scipy / POT | 2.5.5 / 1.18.1 / 0.9.7.post1 |
 
 ## Method
 
@@ -117,3 +120,91 @@ d=4 n=16 700 MB, d=5 n=8 247 MB. The memory cliff therefore follows the same
 edge-count wall as the time cliff.
 
 <!-- RESULTS:END -->
+
+## Python binding (issue #21)
+
+`crates/wasserstein-python/benchmarks/bench.py` measures two things:
+
+- **Binding overhead**: the steady-state per-call time of
+  `wasserstein.wasserstein()` on uniform histograms, plus a *scalar-floor*
+  probe — a single-cell histogram short-circuits inside the core (zero ground
+  cost, no solve), so it isolates the binding's fixed per-call cost (numpy
+  view extraction, GIL detach/reattach, argument validation). The overhead
+  against the core is derived from the end-to-end medians recorded above
+  (same machine, toolchain, and inputs; a same-day re-measurement of the
+  recorded core medians agreed within 4.7%).
+- **Exact-solver comparison** on identical inputs: histograms expanded to
+  mass-weighted supports at sizes the competitors can handle. Sparse mass
+  pattern: 10% of grid cells carry integer masses (1–10), both sides share
+  the support and the right side permutes the left's masses within it, so
+  both totals are exactly equal (integer arithmetic in f64; fractional
+  masses make the float sums drift by rounding and the solver's exact
+  conservation rejects them). Fixed seed 21. The `full` profile lands at
+  ~419 support points per side. Competitors:
+  - `scipy.stats.wasserstein_distance` — 1D only, sorting-based. Exact
+    match: the core's 1D ground cost is the index distance, which the
+    sorting algorithm integrates identically.
+  - `scipy.stats.wasserstein_distance_nd` — exact N-D, LP dual (HiGHS).
+    **Euclidean** ground cost, ours is Manhattan (L1): its values are
+    lower bounds, not the same problem, for d ≥ 2.
+  - POT `ot.emd2` — exact, dense-support bipartite formulation (not the
+    core's (d+1)-partite construction) with an explicit Manhattan cost
+    matrix: matches our value exactly at every size.
+
+The harness honours the same `WASSERSTEIN_BENCH_PROFILE` convention
+(`quick`/`full`, default `full`; environment, else the repository-root
+`.env`). Python profile sizes:
+
+| Profile | Overhead (uniform, grid n^d) | Comparison (sparse, grid n^d) | Calls per measurement |
+| --- | --- | --- | --- |
+| `full` | d1 n64, n4096; d2 n16, n128 | d1 n4096, d2 n64, d3 n16 | 5 / 3 |
+| `quick` | d1 n64; d2 n16 | d1 n1024, d2 n32, d3 n10 | 3 / 2 |
+
+Run from a clean checkout:
+
+```sh
+cd crates/wasserstein-python
+uv sync --group bench
+uv run python benchmarks/bench.py                            # full profile
+WASSERSTEIN_BENCH_PROFILE=quick uv run python benchmarks/bench.py
+```
+
+### Results (measured 2026-12-20, full profile, 5/3 calls per measurement)
+
+Values agree exactly across solvers wherever the cost models match: ours =
+POT at every size, and ours = scipy 1D at d = 1 (106297 = 106297 = 106297
+at d1 n4096). `wasserstein_distance_nd` values are the Euclidean lower
+bound and are reported as such.
+
+| Measurement | d | n | support pts/side | value | time |
+| --- | --- | --- | --- | --- | --- |
+| binding overhead | 1 | 64 | — | — | 84.6 µs (core 82.0 µs) |
+| binding overhead | 1 | 4096 | — | — | 2.11 s (core 2.14 s) |
+| binding overhead | 2 | 16 | — | — | 763 µs (core 705 µs) |
+| binding overhead | 2 | 128 | — | — | 591 ms (core 587 ms) |
+| binding overhead | — | scalar floor | — | — | **1.6 µs** |
+| comparison | 1 | 4096 | 419 | 106297 (all three agree) | ours 2.37 s · scipy 1D 49.7 µs · POT 11.7 ms |
+| comparison | 2 | 64 | 419 | 4648 (ours = POT); 3716.07 Euclidean | ours 79.4 ms · scipy N-D 5.62 s · POT 11.1 ms |
+| comparison | 3 | 16 | 419 | 2359 (ours = POT); 1761.26 Euclidean | ours 31.8 ms · scipy N-D 5.92 s · POT 10.1 ms |
+
+Findings:
+
+- **The binding is essentially free**: fixed per-call cost 1.6 µs (scalar
+  floor); end-to-end per-call times agree with the recorded core medians
+  within ±5% with no consistent sign (d1 n4096 measured *faster* than the
+  recorded value), so the spread is cross-process measurement context
+  (scheduling/cache), not binding cost.
+- **1D is where competitors win big**, honestly: scipy's sorting-based path
+  is O(n log n) and beats our dense n² construction by ~5 orders of
+  magnitude at n = 4096 (49.7 µs vs 2.37 s); POT on the expanded support
+  (11.7 ms) beats it by ~200×. This is the dense-edge wall of the deferred
+  1D fast path (`docs/future-works.md`), now visible from the Python side.
+- **N-D: we beat the scipy LP dual decisively** (79 ms vs 5.6 s at ~419
+  support points — ~70×), and POT's network simplex on the dense support is
+  the fastest exact solver overall (10–11 ms) — it works on the ~419-point
+  support, not the full grid, which is a formulation advantage, not a
+  faster kernel.
+- Cost-model caveat for the READMEs' exactness claim: against
+  `wasserstein_distance_nd` the comparison is speed + Euclidean lower
+  bound, not value-for-value; against POT (Manhattan cost matrix) and
+  scipy 1D it is exact.

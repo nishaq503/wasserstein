@@ -11,6 +11,7 @@ dependencies = ["numpy"]
 
 [dependency-groups]
 dev = ["pytest"]
+bench = ["scipy", "pot"]
 
 [tool.maturin]
 # The distribution is `wasserstein-distance` on PyPI; the import name (and

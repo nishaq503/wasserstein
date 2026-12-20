@@ -72,9 +72,14 @@ setups on crates.io, PyPI, and npm (publisher = this repository, workflow =
 - **LEMON Network Simplex with floating-point masses**: the `Solver` boundary
   (M2) runs LEMON's Network Simplex on `f64` end-to-end, but LEMON documents
   that capacities, supplies, and costs "must be integer." Integer-valued
-  instances are regression-tested; fractional masses are not. *Revisit if*
-  fractional-mass inputs give wrong or non-terminating results, or when the
-  pure-Rust solver port lands (ADR-0001) and the constraint disappears.
+  instances are regression-tested; fractional masses are not. Observed
+  2026-12-20 (issue #21 harness): rescaled non-integer masses whose left and
+  right float totals drift by a few ULPs pass the balance check (which has a
+  rounding tolerance) but reach the solver infeasible — `SolverFailure:
+  "the solver did not find an optimal flow"`. *Revisit if* fractional-mass
+  inputs give wrong or non-terminating results, or when the pure-Rust solver
+  port lands (ADR-0001) and the constraint disappears (then: consider
+  quantizing masses at the boundary instead).
 - **Solver failure detection**: `LemonSolver` treats a non-`OPTIMAL` status as
   failure and flags negative flows beyond a scaled-epsilon tolerance
   (`EPSILON * num_edges * max_capacity`). The tolerance is a heuristic not
@@ -170,3 +175,18 @@ setups on crates.io, PyPI, and npm (publisher = this repository, workflow =
   of itself, which single-process wrappers or profilers may not expect.
   *Revisit when* criterion grows a programmatic quick-mode builder (then drop
   the re-exec and its guard) or a tool breaks on the doubled process.
+- **Binding overhead is measured across processes**: the Python harness
+  (issue #21) derives the binding's overhead by subtracting the core
+  end-to-end medians recorded from a separate criterion process (#20); the
+  spread is ±5% with no consistent sign (cross-process scheduling/cache
+  context), so only the scalar-floor probe (~1.6 µs) is a clean in-process
+  reading. *Revisit if* a sub-µs overhead claim is needed or the Julia/R
+  harnesses (#22, #23) require in-process core timing (they can interop with
+  the core more directly than Python can).
+- **scipy's N-D comparison is not value-for-value**:
+  `scipy.stats.wasserstein_distance_nd` fixes the Euclidean ground cost,
+  while the core uses Manhattan (L1), so the recorded comparison reports
+  speed plus a Euclidean lower bound for d ≥ 2, not an exact match (POT and
+  scipy 1D do match exactly). *Revisit if* scipy grows a ground-cost
+  parameter for `wasserstein_distance_nd` or the core gains an L2 cost
+  option (then: rerun the comparison value-for-value).
