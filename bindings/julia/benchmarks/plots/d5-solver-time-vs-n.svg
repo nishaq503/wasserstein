@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" font-family="sans-serif">
+  <text x="70" y="24" font-size="15" font-weight="600" fill="#768390">Solver time vs. histogram size — d=5</text>
+  <circle cx="76" cy="40" r="5" fill="#54aeff"/>
+  <text x="88" y="44" font-size="12" fill="#768390">Wasserstein.jl (this binding)</text>
+  <circle cx="322.3" cy="40" r="5" fill="#f778ba"/>
+  <text x="334.3" y="44" font-size="12" fill="#768390">ExactOptimalTransport.jl + Tulip</text>
+  <circle cx="588.7" cy="40" r="5" fill="#4ac26b"/>
+  <text x="600.7" y="44" font-size="12" fill="#768390">PythonOT.jl (POT)</text>
+  <text x="76" y="58" font-size="11" fill="#768390" fill-opacity="0.85">sparse supports, 10% density (seed 21) · median of a BenchmarkTools trial · 2026-12-20</text>
+  <g stroke="#768390" stroke-opacity="0.25">
+    <line x1="70" y1="374.0" x2="690" y2="374.0"/>
+    <line x1="70" y1="313.2" x2="690" y2="313.2"/>
+    <line x1="70" y1="252.4" x2="690" y2="252.4"/>
+    <line x1="70" y1="191.6" x2="690" y2="191.6"/>
+    <line x1="70" y1="130.8" x2="690" y2="130.8"/>
+    <line x1="70" y1="70.0" x2="690" y2="70.0"/>
+  </g>
+  <g font-size="12" fill="#768390" text-anchor="end">
+    <text x="62" y="378.0">10 µs</text>
+    <text x="62" y="317.2">100 µs</text>
+    <text x="62" y="256.4">1 ms</text>
+    <text x="62" y="195.6">10 ms</text>
+    <text x="62" y="134.8">100 ms</text>
+    <text x="62" y="74.0">1 s</text>
+  </g>
+  <g stroke="#768390">
+    <line x1="70" y1="70" x2="70" y2="374"/>
+    <line x1="70" y1="374" x2="690" y2="374"/>
+    <line x1="70.0" y1="374" x2="70.0" y2="379"/>
+    <line x1="432.7" y1="374" x2="432.7" y2="379"/>
+    <line x1="690.0" y1="374" x2="690.0" y2="379"/>
+  </g>
+  <g font-size="12" fill="#768390" text-anchor="middle">
+    <text x="70.0" y="394">2</text>
+    <text x="432.7" y="394">3</text>
+    <text x="690.0" y="394">4</text>
+  </g>
+  <text x="380" y="414" font-size="13" fill="#768390" text-anchor="middle">histogram size n (cells per axis, log scale)</text>
+  <text x="22" y="222" font-size="13" fill="#768390" text-anchor="middle" transform="rotate(-90 22 222)">median solve time (s, log scale)</text>
+  <!-- measured: median of a BenchmarkTools trial; see the harness docstring -->
+  <polyline points="70.0,367.9 432.7,288.9 690.0,218.5" fill="none" stroke="#54aeff" stroke-width="2"/>
+  <polyline points="70.0,331.5 432.7,252.3 690.0,156.3" fill="none" stroke="#f778ba" stroke-width="2"/>
+  <polyline points="70.0,330.7 432.7,325.3 690.0,281.9" fill="none" stroke="#4ac26b" stroke-width="2"/>
+  <circle cx="70.0" cy="367.9" r="3" fill="#54aeff"/>
+  <circle cx="432.7" cy="288.9" r="3" fill="#54aeff"/>
+  <circle cx="690.0" cy="218.5" r="3" fill="#54aeff"/>
+  <circle cx="70.0" cy="331.5" r="3" fill="#f778ba"/>
+  <circle cx="432.7" cy="252.3" r="3" fill="#f778ba"/>
+  <circle cx="690.0" cy="156.3" r="3" fill="#f778ba"/>
+  <circle cx="70.0" cy="330.7" r="3" fill="#4ac26b"/>
+  <circle cx="432.7" cy="325.3" r="3" fill="#4ac26b"/>
+  <circle cx="690.0" cy="281.9" r="3" fill="#4ac26b"/>
+</svg>

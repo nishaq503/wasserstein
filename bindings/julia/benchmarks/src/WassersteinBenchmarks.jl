@@ -36,6 +36,14 @@ convention (docs/benchmarks.md "Profiles").
 Timing uses BenchmarkTools trials (warm-up call, then samples until a
 5 s budget or 10 000 samples; the median is reported).
 
+The README plots (``plots.jl``) re-run the comparison on a fixed
+per-dimension grid (``PLOT_NS``) at the quick recording scale: each
+dimension's ``n`` keeps ``n^d`` ≈ 1024, so the expanded support (~``n^d
+/ 10`` points at ``DENSITY``) lands at ~20–100 points per side — the
+range of the recorded quick-profile comparison (docs/benchmarks.md).
+Three sizes per dimension keep the time-vs-n curves. One SVG per
+dimension is written to ``plots/``.
+
 Prerequisite for the PythonOT.jl column: a Python with POT installed,
 pointed at by PyCall, e.g.::
 
@@ -371,6 +379,228 @@ function environment_block()
         ("POT", pot_version()),
     ]
     return join(["| $name | $value |" for (name, value) in rows], "\n")
+end
+
+#: Dimensions for the README plots, and the per-dimension grid sizes at the
+#: quick recording scale: n^d ≤ ~1024, so the sparse expansion lands at
+#: ~20–100 support points per side — the recorded quick-profile comparison
+#: range (docs/benchmarks.md). Three sizes per dimension keep the curves.
+const PLOT_DIMS = 1:5
+const PLOT_NS = Dict(
+    1 => [64, 256, 1024],
+    2 => [8, 16, 32],
+    3 => [4, 6, 10],
+    4 => [3, 4, 5],
+    5 => [2, 3, 4],
+)
+
+#: Series colors for the plots (the docs/benchmarks chart palette), in
+#: (ours, ExactOptimalTransport+Tulip, PythonOT) order.
+const SOLVER_COLORS = ("#54aeff", "#f778ba", "#4ac26b")
+
+#: Chart geometry, matching docs/benchmarks/*.svg (760×440 viewBox).
+const PX0 = 70.0
+const PXW = 620.0
+const PY0 = 70.0
+const PYH = 304.0
+const PY1 = PY0 + PYH
+
+struct PlotRow
+    n::Int
+    points::Int
+    comparison::Comparison
+end
+
+"""
+    sweep_comparison(dims, ns) -> Dict{Int, Vector{PlotRow}}
+
+The three-solver comparison on the plot grid: for every dimension, every
+grid size, the timed values and times from `compare_pair` (agreement
+asserts included), plus the expanded support size.
+"""
+function sweep_comparison(dims, ns)
+    data = Dict{Int, Vector{PlotRow}}()
+    for dimension in dims
+        rows = PlotRow[]
+        for n in ns[dimension]
+            left, right = sparse_pair(dimension, n, SEED)
+            comparison = compare_pair(left, right)
+            points, _ = expand(left)
+            push!(rows, PlotRow(n, length(points), comparison))
+        end
+        data[dimension] = rows
+    end
+    return data
+end
+
+# Log-scale pixel transforms (chart geometry above).
+xpix(x, xmin, xmax) = PX0 + (log(x) - log(xmin)) / (log(xmax) - log(xmin)) * PXW
+ypix(y, ylo, yhi) = PY1 - (log(y) - log(ylo)) / (log(yhi) - log(ylo)) * PYH
+
+function tick_label_seconds(seconds::Real)
+    if seconds < 1e-3
+        return string(round(Int, seconds * 1e6), " µs")
+    elseif seconds < 1
+        return string(round(Int, seconds * 1e3), " ms")
+    else
+        return string(round(Int, seconds), " s")
+    end
+end
+
+"""
+    decade_ticks(ylo, yhi) -> Vector{Tuple{Float64, String}}
+
+Tick (value, label) pairs at every power of ten within `[ylo, yhi]`.
+"""
+function decade_ticks(ylo, yhi)
+    ticks = Tuple{Float64, String}[]
+    exponent = floor(Int, log10(ylo))
+    while 10.0^exponent <= yhi * (1 + 1e-12)
+        push!(ticks, (10.0^exponent, tick_label_seconds(10.0^exponent)))
+        exponent += 1
+    end
+    return ticks
+end
+
+"""
+    svg_log_log_chart(; title, subtitle, x_label, y_label, x_ticks, y_ticks, series) -> String
+
+A hand-authored log–log line chart in the docs/benchmarks chart style:
+760×440 viewBox, GitHub palette, no background (renders on both themes).
+`x_ticks` and `y_ticks` are monotone `(value, label)` pairs; the plot
+domain spans the tick range on each axis, and every data point must fall
+inside it. `series` entries are `(name, color, points)` with `points` the
+`(x, y)` data pairs; each is drawn as a polyline plus point markers.
+"""
+function svg_log_log_chart(; title, subtitle, x_label, y_label, x_ticks, y_ticks, series)
+    xmin, xmax = first(x_ticks)[1], last(x_ticks)[1]
+    ylo, yhi = first(y_ticks)[1], last(y_ticks)[1]
+    for (_, _, points) in series
+        for (x, y) in points
+            @assert xmin <= x <= xmax && ylo <= y <= yhi "point ($x, $y) outside the axis domain"
+        end
+    end
+
+    out = String[]
+    push!(out, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 760 440\" font-family=\"sans-serif\">")
+    push!(out, "  <text x=\"70\" y=\"24\" font-size=\"15\" font-weight=\"600\" fill=\"#768390\">$title</text>")
+    legend_x = 76
+    for (name, color, _) in series
+        push!(out, "  <circle cx=\"$legend_x\" cy=\"40\" r=\"5\" fill=\"$color\"/>")
+        push!(out, "  <text x=\"$(legend_x + 12)\" y=\"44\" font-size=\"12\" fill=\"#768390\">$name</text>")
+        legend_x += 12 + 6.7 * length(name) + 40
+    end
+    push!(out, "  <text x=\"76\" y=\"58\" font-size=\"11\" fill=\"#768390\" fill-opacity=\"0.85\">$subtitle</text>")
+
+    push!(out, "  <g stroke=\"#768390\" stroke-opacity=\"0.25\">")
+    for (value, _) in y_ticks
+        y = round(ypix(value, ylo, yhi); digits = 1)
+        push!(out, "    <line x1=\"$(Int(PX0))\" y1=\"$y\" x2=\"690\" y2=\"$y\"/>")
+    end
+    push!(out, "  </g>")
+    push!(out, "  <g font-size=\"12\" fill=\"#768390\" text-anchor=\"end\">")
+    for (value, label) in y_ticks
+        push!(out, "    <text x=\"62\" y=\"$(round(ypix(value, ylo, yhi) + 4; digits = 1))\">$label</text>")
+    end
+    push!(out, "  </g>")
+
+    push!(out, "  <g stroke=\"#768390\">")
+    push!(out, "    <line x1=\"$(Int(PX0))\" y1=\"$(Int(PY0))\" x2=\"$(Int(PX0))\" y2=\"$(Int(PY1))\"/>")
+    push!(out, "    <line x1=\"$(Int(PX0))\" y1=\"$(Int(PY1))\" x2=\"690\" y2=\"$(Int(PY1))\"/>")
+    for (value, _) in x_ticks
+        x = round(xpix(value, xmin, xmax); digits = 1)
+        push!(out, "    <line x1=\"$x\" y1=\"$(Int(PY1))\" x2=\"$x\" y2=\"$(Int(PY1) + 5)\"/>")
+    end
+    push!(out, "  </g>")
+    push!(out, "  <g font-size=\"12\" fill=\"#768390\" text-anchor=\"middle\">")
+    for (value, label) in x_ticks
+        push!(out, "    <text x=\"$(round(xpix(value, xmin, xmax); digits = 1))\" y=\"394\">$label</text>")
+    end
+    push!(out, "  </g>")
+    push!(out, "  <text x=\"380\" y=\"414\" font-size=\"13\" fill=\"#768390\" text-anchor=\"middle\">$x_label</text>")
+    push!(out, "  <text x=\"22\" y=\"222\" font-size=\"13\" fill=\"#768390\" text-anchor=\"middle\" transform=\"rotate(-90 22 222)\">$y_label</text>")
+
+    push!(out, "  <!-- measured: median of a BenchmarkTools trial; see the harness docstring -->")
+    for (_, color, points) in series
+        coords = join(
+            ["$(round(xpix(x, xmin, xmax); digits = 1)),$(round(ypix(y, ylo, yhi); digits = 1))" for (x, y) in points],
+            " ",
+        )
+        push!(out, "  <polyline points=\"$coords\" fill=\"none\" stroke=\"$color\" stroke-width=\"2\"/>")
+    end
+    for (_, color, points) in series
+        for (x, y) in points
+            push!(
+                out,
+                "  <circle cx=\"$(round(xpix(x, xmin, xmax); digits = 1))\" cy=\"$(round(ypix(y, ylo, yhi); digits = 1))\" r=\"3\" fill=\"$color\"/>",
+            )
+        end
+    end
+    push!(out, "</svg>")
+    return join(out, "\n") * "\n"
+end
+
+function plot_svg(dimension, rows, ylo, yhi)
+    x_ticks = [(float(row.n), string(row.n)) for row in rows]
+    y_ticks = decade_ticks(ylo, yhi)
+    series = (
+        ("Wasserstein.jl (this binding)", SOLVER_COLORS[1], [(float(row.n), row.comparison.ours_time) for row in rows]),
+        ("ExactOptimalTransport.jl + Tulip", SOLVER_COLORS[2], [(float(row.n), row.comparison.eot_time) for row in rows]),
+        ("PythonOT.jl (POT)", SOLVER_COLORS[3], [(float(row.n), row.comparison.pot_time) for row in rows]),
+    )
+    return svg_log_log_chart(
+        title = "Solver time vs. histogram size — d=$dimension",
+        subtitle = "sparse supports, 10% density (seed $SEED) · median of a BenchmarkTools trial · $(today())",
+        x_label = "histogram size n (cells per axis, log scale)",
+        y_label = "median solve time (s, log scale)",
+        x_ticks = x_ticks,
+        y_ticks = y_ticks,
+        series = series,
+    )
+end
+
+"""
+    main_plots()
+
+Measures the three solvers on the `PLOT_NS` grid for every dimension in
+`PLOT_DIMS` and writes one SVG per dimension to `plots/` (embedded in
+`bindings/julia/README.md`). Prints the measured data as a markdown
+table. The grid is fixed; `WASSERSTEIN_BENCH_PROFILE` does not apply.
+"""
+function main_plots()
+    data = sweep_comparison(PLOT_DIMS, PLOT_NS)
+
+    times = Float64[]
+    for rows in values(data)
+        for row in rows
+            push!(times, row.comparison.ours_time, row.comparison.eot_time, row.comparison.pot_time)
+        end
+    end
+    ylo = 10.0^floor(Int, log10(minimum(times)))
+    yhi = 10.0^ceil(Int, log10(maximum(times)))
+
+    plots_dir = joinpath(@__DIR__, "..", "plots")
+    mkpath(plots_dir)
+    for dimension in sort(collect(keys(data)))
+        path = joinpath(plots_dir, "d$dimension-solver-time-vs-n.svg")
+        write(path, plot_svg(dimension, data[dimension], ylo, yhi))
+        println("wrote ", relpath(path, REPO_ROOT))
+    end
+
+    println()
+    println("| d | n | support pts/side | ours | ExactOptimalTransport+Tulip | PythonOT (POT) |")
+    println("| --- | --- | --- | --- | --- | --- |")
+    for dimension in sort(collect(keys(data)))
+        for row in data[dimension]
+            comparison = row.comparison
+            println(
+                "| $dimension | $(row.n) | $(row.points) " *
+                "| $(fmt_seconds(comparison.ours_time)) " *
+                "| $(fmt_seconds(comparison.eot_time)) " *
+                "| $(fmt_seconds(comparison.pot_time)) |",
+            )
+        end
+    end
 end
 
 function main()

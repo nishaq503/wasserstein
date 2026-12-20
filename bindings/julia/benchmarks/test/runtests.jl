@@ -80,3 +80,56 @@ end
     @test result.eot ≈ 12.0 atol = 1e-6
     @test result.pot ≈ 12.0 atol = 1e-6
 end
+
+@testset "chart coordinates and tick labels" begin
+    # The log-transform corners: the domain extremes map to the plot-area
+    # extremes (chart geometry: x 70..690, y 70..374).
+    @test WB.xpix(64, 64, 4096) == 70.0
+    @test WB.xpix(4096, 64, 4096) == 690.0
+    @test WB.ypix(1e-6, 1e-6, 1e1) == 374.0
+    @test WB.ypix(1e1, 1e-6, 1e1) == 70.0
+    # The geometric mean of the y domain maps to the vertical centre.
+    @test WB.ypix(sqrt(1e-6 * 1e1), 1e-6, 1e1) ≈ 222.0 atol = 1e-9
+    @test WB.tick_label_seconds(1e-6) == "1 µs"
+    @test WB.tick_label_seconds(1e-3) == "1 ms"
+    @test WB.tick_label_seconds(1.0) == "1 s"
+    # 10.0^exponent can land an ulp off the decimal literal; the ticks are
+    # only ever formatted or logged, so compare with a tolerance.
+    @test first.(WB.decade_ticks(1e-6, 1e-1)) ≈ [1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1]
+end
+
+@testset "svg chart structure" begin
+    svg = WB.svg_log_log_chart(
+        title = "t",
+        subtitle = "s",
+        x_label = "x",
+        y_label = "y",
+        x_ticks = [(64.0, "64"), (4096.0, "4096")],
+        y_ticks = [(1e-6, "1 µs"), (1e1, "10 s")],
+        series = [
+            ("a", "#54aeff", [(64.0, 1e-6), (4096.0, 1e1)]),
+            ("b", "#4ac26b", [(64.0, 1e-5)]),
+        ],
+    )
+    @test startswith(svg, "<svg")
+    @test endswith(strip(svg), "</svg>")
+    @test length(collect(eachmatch(r"<polyline ", svg))) == 2
+    # Two legend circles plus the three data-point markers.
+    @test length(collect(eachmatch(r"<circle ", svg))) == 5
+    @test occursin(">t</text>", svg)
+    @test occursin(">64</text>", svg) && occursin(">4096</text>", svg)
+    @test occursin(">1 µs</text>", svg) && occursin(">10 s</text>", svg)
+    # The domain corner maps to the axis origin (70, 374).
+    @test occursin("points=\"70.0,374.0", svg)
+    @test occursin("cx=\"70.0\" cy=\"374.0\"", svg)
+    # A point outside the axis domain is a hard error.
+    @test_throws AssertionError WB.svg_log_log_chart(
+        title = "t",
+        subtitle = "s",
+        x_label = "x",
+        y_label = "y",
+        x_ticks = [(64.0, "64"), (4096.0, "4096")],
+        y_ticks = [(1e-6, "1 µs"), (1e1, "10 s")],
+        series = [("a", "#54aeff", [(1e5, 1e-6)])],
+    )
+end

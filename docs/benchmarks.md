@@ -310,3 +310,30 @@ Findings:
   coordinates), and all three solvers land on the same integer: the
   comparison is exact wherever the ground costs match (Manhattan for all
   three here).
+
+Plots: the comparison is charted per dimension — solver time vs. n,
+d = 1..5 — in `bindings/julia/README.md` ("Benchmarks"). Regenerate with
+`bindings/julia/benchmarks/plots.jl` on the plot grid (`PLOT_NS`) at the
+quick recording scale: each dimension's n keeps n^d ≈ 1024, so the sparse
+expansion lands at ~20–100 support points per side — the range of the
+quick-profile comparison recorded above — with three sizes per dimension
+for the curves. Plot data (measured 2026-12-20, quick scale; the
+`plots.jl` output):
+
+| d | n | support pts/side | ours | ExactOptimalTransport+Tulip | PythonOT (POT) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 64 | 4 | 134.9 µs | 138.9 µs | 53.2 µs |
+| 1 | 256 | 20 | 3.7 ms | 1.3 ms | 62.2 µs |
+| 1 | 1024 | 93 | 104.6 ms | 48.1 ms | 353.8 µs |
+| 2 | 8 | 4 | 25.6 µs | 142.1 µs | 52.5 µs |
+| 2 | 16 | 20 | 337.3 µs | 1.2 ms | 66.3 µs |
+| 2 | 32 | 93 | 3.5 ms | 41.1 ms | 405.8 µs |
+| 3 | 4 | 4 | 26.6 µs | 140.4 µs | 52.7 µs |
+| 3 | 6 | 16 | 200.7 µs | 770.9 µs | 59.9 µs |
+| 3 | 10 | 89 | 2.1 ms | 38.9 ms | 347.8 µs |
+| 4 | 3 | 6 | 37.1 µs | 173.1 µs | 53.7 µs |
+| 4 | 4 | 20 | 282.1 µs | 1.1 ms | 67.2 µs |
+| 4 | 5 | 56 | 1.1 ms | 11.1 ms | 162.0 µs |
+| 5 | 2 | 1 | 12.6 µs | 50.1 µs | 51.6 µs |
+| 5 | 3 | 19 | 250.9 µs | 1.0 ms | 63.2 µs |
+| 5 | 4 | 93 | 3.6 ms | 38.1 ms | 326.7 µs |

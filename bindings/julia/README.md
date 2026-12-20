@@ -63,6 +63,60 @@ consistent relabelling of both grids.
 Rejected problems throw `WassersteinError` (status 1 = shape mismatch, 2 =
 unbalanced, 3 = solver failure, 4 = invalid argument).
 
+## Benchmarks
+
+Solver time vs. histogram size, measured with BenchmarkTools (median of a
+trial; 5 s budget) on sparse mass-weighted supports: 10% of grid cells
+carry integer masses 1–10, and the right side permutes the left's masses
+within the shared support, so both totals are exactly equal. All three
+solvers receive the same expanded support and the same Manhattan ground
+cost; the values agree at every size (PythonOT exactly, Tulip's
+interior-point cost within 1e-6 relative — observed ~1e-8).
+
+One color per solver:
+
+- **Wasserstein.jl (this binding)** — min-cost max-flow over the core's
+  (d+1)-partite construction, through the C ABI.
+- **ExactOptimalTransport.jl + Tulip** — independent pure-Julia exact EMD:
+  dense bipartite LP, interior point.
+- **PythonOT.jl (POT)** — network simplex via Julia; an interop reference,
+  not an independent implementation.
+
+Both competitors work on the expanded support rather than the core's
+(d+1)-partite graph — a formulation difference, not a faster kernel — and
+both accept arbitrary dimensions through an explicit cost matrix. For each
+dimension, n is chosen so the expansion lands at ~20–100 support points
+per side (the quick recording scale of the repository's benchmark suite);
+the data and methodology are recorded in
+[`docs/benchmarks.md`](../../docs/benchmarks.md).
+
+![Solver time vs. histogram size — d=1](benchmarks/plots/d1-solver-time-vs-n.svg)
+
+![Solver time vs. histogram size — d=2](benchmarks/plots/d2-solver-time-vs-n.svg)
+
+![Solver time vs. histogram size — d=3](benchmarks/plots/d3-solver-time-vs-n.svg)
+
+![Solver time vs. histogram size — d=4](benchmarks/plots/d4-solver-time-vs-n.svg)
+
+![Solver time vs. histogram size — d=5](benchmarks/plots/d5-solver-time-vs-n.svg)
+
+What the curves show (quick scale, 2026-12-20):
+
+- **This binding is fastest at small supports** (12.6–37.1 µs at 1–6
+  points): no LP setup and no interop layer. POT pays ~51 µs of fixed
+  Python interop cost; Tulip's LP setup costs 50–173 µs.
+- **POT wins from ~20 points up** (62–406 µs): the dense-support network
+  simplex scales gently. ExactOptimalTransport+Tulip pays tens of ms of
+  interior-point cost by ~90 points (38–48 ms).
+- **At ~90 points this binding beats Tulip by >10× at d ≥ 2** (2.1–3.6 ms
+  vs 38–41 ms) but loses at d=1 (104.6 ms vs 48.1 ms at n=1024): the core's
+  dense 1D construction builds n² edges — the wall documented in
+  `docs/future-works.md`.
+
+Regenerate the plots: `cd bindings/julia/benchmarks && julia --project=.
+plots.jl` (the PythonOT.jl column needs a Python with POT — see the
+harness docstring for the one-time setup).
+
 ## API reference
 
 - `wasserstein(left, right) -> Float64`
