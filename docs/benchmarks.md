@@ -18,8 +18,8 @@ on the fixed local machine below and are recorded here per run.
 
 ## Method
 
-- **Sweep**: d = 1..5 at the 2^20-cell budget — per-dim grid sizes 1D 64→4096,
-  2D 16→256, 3D 8→64, 4D 8→32, 5D 4→16 (powers of two within each range).
+- **Sweep**: d = 1..5; per-dimension grid sizes are powers of two within
+  ranges fixed by the benchmark profile (see Profiles below).
 - **Mass patterns**: `uniform` (all cells 1.0), `sparse` (~10% of cells carry
   10.0, identical support in both histograms), `point-mass` (one unit moved
   corner to corner).
@@ -33,14 +33,38 @@ on the fixed local machine below and are recorded here per run.
 - 1D deliberately runs past 256 to expose the dense n² edge wall of the
   bipartite construction — the motivation for the deferred 1D fast path
   (`docs/future-works.md`).
-- Sample size 10 per benchmark; the suite is tuned for a manual run, not CI.
+- Sample size 10 per benchmark in the `full` profile; the suite is tuned for
+  a manual run, not CI.
 
 Run the suite (filters are criterion regexes, e.g. `d1`, `solve/d1/n4096`):
 
 ```sh
-cargo bench -p wasserstein --bench scaling            # everything
+cargo bench -p wasserstein --bench scaling            # full profile (default)
+WASSERSTEIN_BENCH_PROFILE=quick cargo bench -p wasserstein --bench scaling
 cargo bench -p wasserstein --bench scaling -- e2e    # one phase
 ```
+
+## Profiles
+
+`WASSERSTEIN_BENCH_PROFILE` selects the benchmark profile: `full` (default)
+or `quick`. The variable is read from the environment or from a
+repository-root `.env` file (gitignored; copy `.env.example` to `.env` to
+get started). Environment variables take precedence over `.env`; an
+unrecognized value is a hard error. The same convention applies to every
+benchmark surface in this repository: future binding and FFI/Python
+harnesses read the same variable from the same root `.env`.
+
+| Profile | Sweep (powers of two per dimension) | Statistics |
+| --- | --- | --- |
+| `full` | 1D 64→4096, 2D 16→256, 3D 8→64, 4D 8→32, 5D 4→16 | 10 samples per benchmark |
+| `quick` | 1D 64→4096, 2D 16→128, 3D 8→32, 4D 8→16, 5D 4→8 | criterion quick mode: stops at significance, ≤ 5 s per benchmark |
+
+The quick profile drops each dimension's cliff size — the largest grid at
+which Network Simplex pivoting degenerates and one end-to-end iteration
+jumps tens of times over the next smaller size (2D n=256 ≈ 8 min; 3D
+n=64 ≈ 20 s; 4D n=32 ≈ 74 s; 5D n=16 ≈ 67 s) — so a quick run gives
+development feedback in minutes. The full sweep reaches the cliffs on
+demand, on a dedicated machine.
 
 ## Results
 

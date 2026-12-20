@@ -30,6 +30,7 @@ cc = { workspace = true }
 
 [dev-dependencies]
 criterion = { workspace = true }
+dotenvy = { workspace = true }
 libc = { workspace = true }
 
 [[bench]]

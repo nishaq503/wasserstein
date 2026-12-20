@@ -1,11 +1,27 @@
 //! Criterion scaling suite for the core crate (issue #20, umbrella #14).
 //!
 //! Times distance computation phase by phase — end-to-end `wasserstein()`,
-//! graph construction, and the min-cost max-flow solve — across d = 1..5 at
-//! the 2^20-cell budget (per-dim grids 1D 64→4096, 2D 16→256, 3D 8→64,
-//! 4D 8→32, 5D 4→16) for uniform, sparse (10% nonzero), and point-mass
-//! histograms. 1D deliberately runs past 256 to expose the dense n² edge
-//! wall that motivates the deferred 1D fast path (`docs/future-works.md`).
+//! graph construction, and the min-cost max-flow solve — across d = 1..5 for
+//! uniform, sparse (10% nonzero), and point-mass histograms.
+//!
+//! The swept grid sizes (powers of two within per-dimension ranges) and the
+//! statistical settings come from a benchmark profile, selected with
+//! `WASSERSTEIN_BENCH_PROFILE` (`quick` or `full`, default `full`):
+//!
+//! - `full`: 1D 64→4096, 2D 16→256, 3D 8→64, 4D 8→32, 5D 4→16, ten samples
+//!   per benchmark. 1D deliberately runs past 256 to expose the dense n²
+//!   edge wall that motivates the deferred 1D fast path
+//!   (`docs/future-works.md`); each dimension's high end reaches the Network
+//!   Simplex degeneration cliff (~30–80× jump per iteration over the next
+//!   smaller size).
+//! - `quick`: drops each dimension's cliff size — 1D unchanged, 2D 16→128,
+//!   3D 8→32, 4D 8→16, 5D 4→8 — and stops each benchmark at significance
+//!   (criterion quick mode), for fast feedback during development.
+//!
+//! The profile is read from the environment or the repository-root `.env`
+//! file (gitignored; see `.env.example`); environment variables take
+//! precedence, and an unrecognized value is a hard error. The same
+//! convention applies to every benchmark surface in this repository.
 //!
 //! The `memory` group records peak RSS per grid size from an isolated child
 //! process (`getrusage`), so the parent's allocator state never pollutes a
@@ -14,6 +30,8 @@
 //! Manual runs only (`cargo bench -p wasserstein`); no CI bench job.
 
 use std::hint::black_box;
+use std::path::Path;
+use std::process::ExitCode;
 use std::time::Instant;
 
 use criterion::Criterion;
@@ -22,7 +40,41 @@ use wasserstein::solver::{LemonSolver, Solver};
 use wasserstein::wasserstein::{build_network, wasserstein};
 
 /// Per-dimension grid-size sweep ranges `[lo, hi]`, indexed by d - 1.
-const GRID_RANGES: [(usize, usize); 5] = [(64, 4096), (16, 256), (8, 64), (8, 32), (4, 16)];
+type GridRanges = [(usize, usize); 5];
+
+/// A benchmark profile: the grid-size sweep and the criterion statistics.
+#[derive(Debug, Copy, Clone)]
+struct Profile {
+    /// Per-dimension grid-size sweep ranges, indexed by d - 1.
+    grid_ranges: GridRanges,
+    /// Stop each benchmark once criterion's significance level is reached.
+    quick_mode: bool,
+}
+
+/// Known profiles, keyed by their `WASSERSTEIN_BENCH_PROFILE` value.
+/// Adding a profile is adding one row here.
+const PROFILES: [(&str, Profile); 2] = [
+    (
+        "full",
+        Profile {
+            grid_ranges: [(64, 4096), (16, 256), (8, 64), (8, 32), (4, 16)],
+            quick_mode: false,
+        },
+    ),
+    (
+        "quick",
+        Profile {
+            // Each dimension stops one power of two below its full-sweep high
+            // end: the high end is the Network Simplex degeneration cliff
+            // (~30–80× jump per iteration; see docs/benchmarks.md).
+            grid_ranges: [(64, 4096), (16, 128), (8, 32), (8, 16), (4, 8)],
+            quick_mode: true,
+        },
+    ),
+];
+
+/// Environment variable selecting the benchmark profile (`quick` or `full`).
+const PROFILE_ENV: &str = "WASSERSTEIN_BENCH_PROFILE";
 
 /// Environment variable selecting child mode: `"<d>,<n>"`.
 const CHILD_ENV: &str = "WASSERSTEIN_BENCH_CHILD";
@@ -53,8 +105,8 @@ impl Pattern {
 }
 
 /// Grid sizes for dimension `d`: powers of two within its sweep range.
-fn sizes(d: usize) -> Vec<usize> {
-    let (lo, hi) = GRID_RANGES[d - 1];
+fn sizes(d: usize, grid_ranges: GridRanges) -> Vec<usize> {
+    let (lo, hi) = grid_ranges[d - 1];
     (lo..=hi).filter(|n| n.is_power_of_two()).collect()
 }
 
@@ -97,9 +149,9 @@ fn problem(dims: &[usize], pattern: Pattern) -> (ArrayD<f64>, ArrayD<f64>, f64) 
     (left, right, total_supply)
 }
 
-fn scaling_benches(crit: &mut Criterion) {
-    for d in 1..=GRID_RANGES.len() {
-        for n in sizes(d) {
+fn scaling_benches(crit: &mut Criterion, grid_ranges: GridRanges) {
+    for d in 1..=grid_ranges.len() {
+        for n in sizes(d, grid_ranges) {
             for pattern in [Pattern::Uniform, Pattern::Sparse, Pattern::PointMass] {
                 let histograms = problem(&vec![n; d], pattern);
                 let total_supply = histograms.2;
@@ -138,14 +190,68 @@ fn scaling_benches(crit: &mut Criterion) {
     }
 }
 
-fn memory_benches(crit: &mut Criterion) {
-    for d in 1..=GRID_RANGES.len() {
-        for n in sizes(d) {
+fn memory_benches(crit: &mut Criterion, grid_ranges: GridRanges) {
+    for d in 1..=grid_ranges.len() {
+        for n in sizes(d, grid_ranges) {
             crit.bench_function(&format!("memory/d{d}/n{n}"), |b| {
                 b.iter(|| black_box(child_peak_rss(d, n)));
             });
         }
     }
+}
+
+/// Loads the repository-root `.env` into the environment when present.
+///
+/// Shell exports take precedence: dotenvy never overwrites an already-set
+/// variable. A missing file is normal (fresh clones, CI); a file that fails
+/// to parse is reported and skipped.
+fn load_dotenv() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../.env");
+    if !Path::new(path).exists() {
+        return;
+    }
+    if let Err(err) = dotenvy::from_path(path) {
+        #[expect(
+            clippy::print_stderr,
+            reason = "stderr is the only channel a manual bench run has"
+        )]
+        {
+            eprintln!("bench: could not load {path}: {err}");
+        }
+    }
+}
+
+/// The profile named by `WASSERSTEIN_BENCH_PROFILE`, defaulting to `full`.
+///
+/// An unrecognized name is fatal: a typo silently running the wrong sweep is
+/// worse than a failed run.
+fn selected_profile() -> Result<&'static Profile, String> {
+    let name = std::env::var(PROFILE_ENV).unwrap_or_else(|_| "full".to_owned());
+    for (profile_name, profile) in &PROFILES {
+        if name == *profile_name {
+            return Ok(profile);
+        }
+    }
+    let known: Vec<&str> = PROFILES
+        .iter()
+        .map(|(profile_name, _)| *profile_name)
+        .collect();
+    Err(format!(
+        "unknown {PROFILE_ENV} value {name:?}; expected one of: {}",
+        known.join(", ")
+    ))
+}
+
+/// Prints `why` to stderr and builds the exit status for a failed run.
+fn failed(why: &str) -> ExitCode {
+    #[expect(
+        clippy::print_stderr,
+        reason = "stderr is the only channel a manual bench run has"
+    )]
+    {
+        eprintln!("bench: {why}");
+    }
+    ExitCode::from(2)
 }
 
 /// Peak RSS (bytes) of an isolated child process that builds and solves the
@@ -216,15 +322,38 @@ fn child_main(spec: &str) {
     }
 }
 
-fn main() {
+fn main() -> ExitCode {
     if let Ok(spec) = std::env::var(CHILD_ENV) {
         child_main(&spec);
-        return;
+        return ExitCode::SUCCESS;
+    }
+    load_dotenv();
+    let profile = match selected_profile() {
+        Ok(profile) => profile,
+        Err(why) => return failed(&why),
+    };
+    // Criterion exposes quick mode only through its own CLI flag, so the
+    // quick profile re-execs once with `--quick` appended; the guard stops
+    // the child from looping.
+    if profile.quick_mode && !std::env::args_os().any(|arg| arg == "--quick") {
+        let status = std::env::current_exe().map(|exe| {
+            std::process::Command::new(exe)
+                .args(std::env::args_os().skip(1))
+                .arg("--quick")
+                .status()
+        });
+        return match status {
+            Ok(Ok(status)) => ExitCode::from(u8::try_from(status.code().unwrap_or(1)).unwrap_or(1)),
+            Ok(Err(err)) => failed(&format!("cannot re-exec the bench with --quick: {err}")),
+            Err(err) => failed(&format!("cannot locate the bench executable: {err}")),
+        };
     }
     // Ten samples per benchmark: the largest solves run for seconds per
-    // iteration, and the suite is a manual run, not a CI gate.
+    // iteration, and the suite is a manual run, not a CI gate. The quick
+    // profile's criterion run ignores the sample size (quick mode).
     let mut crit = Criterion::default().sample_size(10).configure_from_args();
-    scaling_benches(&mut crit);
-    memory_benches(&mut crit);
+    scaling_benches(&mut crit, profile.grid_ranges);
+    memory_benches(&mut crit, profile.grid_ranges);
     crit.final_summary();
+    ExitCode::SUCCESS
 }

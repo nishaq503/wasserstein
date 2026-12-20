@@ -163,3 +163,10 @@ setups on crates.io, PyPI, and npm (publisher = this repository, workflow =
   RSS (single-digit MB, identical across sizes). *Revisit if* readings at the
   small end of the sweep start to matter (e.g., for a memory-budget claim),
   then: subtract a measured empty-child baseline.
+- **Quick mode via bench re-exec**: criterion 0.7/0.8 exposes quick mode only
+  through its `--quick` CLI flag (the config is private, no builder method),
+  so the `quick` benchmark profile re-execs the bench binary once with
+  `--quick` appended; every quick run therefore briefly spawns a second copy
+  of itself, which single-process wrappers or profilers may not expect.
+  *Revisit when* criterion grows a programmatic quick-mode builder (then drop
+  the re-exec and its guard) or a tool breaks on the doubled process.

@@ -16,6 +16,11 @@ A discretized distribution: an array of nonnegative **masses** over a regular
 grid in d dimensions. Its total mass is its **supply**.
 _Avoid_: Distribution (when unnormalized), weight map
 
+**Grid size**:
+The number of **histogram** cells along one dimension of its regular grid;
+a **histogram** in d dimensions with grid size n has n^d cells.
+_Avoid_: Resolution
+
 **Supply**:
 The **masses** to be moved out of a **histogram**. A transport is *balanced*
 when the compared histograms have equal total **supply** and **demand**.
