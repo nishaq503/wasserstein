@@ -38,14 +38,14 @@ CI):
 
 | Dimension | Grid | Cells | Network edges | End-to-end time |
 | --------- | ---- | ----- | ------------- | --------------- |
-| 1D | 64 | 64 | 4.1K | 82.6 µs |
-| 1D | 4096 | 4.1K | 16.8M | 2.91 s |
-| 2D | 16 | 256 | 8.2K | 725 µs |
-| 2D | 128 | 16.4K | 4.2M | 602 ms |
+| 1D | 64 | 64 | 4.1K | 82.0 µs |
+| 1D | 4096 | 4.1K | 16.8M | 2.14 s |
+| 2D | 16 | 256 | 8.2K | 705 µs |
+| 2D | 128 | 16.4K | 4.2M | 587 ms |
 
 Time tracks the (d+1)-partite network's edge count, and the min-cost max-flow
-**solve** dominates end-to-end; a one-pass smoke run of the full sweep put a
-cost cliff at d=2 n=256 (~8 min per iteration). Phase-by-phase scaling
+**solve** dominates end-to-end; a full-profile run put a cost cliff at
+d=2 n=256 (417 s per iteration). Phase-by-phase scaling
 (d = 1..5), mass patterns, and peak-RSS methodology live in
 [docs/benchmarks.md](docs/benchmarks.md); reproduce with
 `cargo bench -p wasserstein`.

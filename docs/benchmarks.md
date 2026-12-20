@@ -61,24 +61,25 @@ harnesses read the same variable from the same root `.env`.
 
 The quick profile drops each dimension's cliff size — the largest grid at
 which Network Simplex pivoting degenerates and one end-to-end iteration
-jumps tens of times over the next smaller size (2D n=256 ≈ 8 min; 3D
-n=64 ≈ 20 s; 4D n=32 ≈ 74 s; 5D n=16 ≈ 67 s) — so a quick run gives
+jumps tens of times over the next smaller size (full-run medians: 2D
+n=256 417 s; 3D n=64 19 s; 4D n=32 121 s; 5D n=16 80 s) — so a quick run
+gives
 development feedback in minutes. The full sweep reaches the cliffs on
 demand, on a dedicated machine.
 
 ## Results
 
-Measured 2026-12-17 on the environment above; 10 samples per benchmark,
-95% CI. Times are criterion point estimates.
+Measured 2026-12-20 (full-profile run) on the environment above; 10 samples
+per benchmark, 95% CI. Times are criterion medians.
 
 ### End-to-end `wasserstein()` (uniform histograms)
 
 | Benchmark | d | n | cells | edges | time | 95% CI |
 | --- | --- | --- | --- | --- | --- | --- |
-| e2e | 1 | 64 | 64 | 4.1K | 82.6 µs | 82.2–82.9 µs |
-| e2e | 1 | 4096 | 4.1K | 16.8M | 2.91 s | 2.89–2.93 s |
-| e2e | 2 | 16 | 256 | 8.2K | 725 µs | 721–733 µs |
-| e2e | 2 | 128 | 16.4K | 4.2M | 602 ms | 599–607 ms |
+| e2e | 1 | 64 | 64 | 4.1K | 82.0 µs | 81.6–82.7 µs |
+| e2e | 1 | 4096 | 4.1K | 16.8M | 2.14 s | 2.13–2.15 s |
+| e2e | 2 | 16 | 256 | 8.2K | 705 µs | 705–706 µs |
+| e2e | 2 | 128 | 16.4K | 4.2M | 587 ms | 584–590 ms |
 
 ![End-to-end time vs. network size — quick profile run](benchmarks/e2e-scaling.svg)
 
@@ -88,7 +89,7 @@ with the network's edge count, and the d=2, d=3,
 and d=4 curves converge near 4.2M edges (0.55–0.78 s) — past this size
 solve time tracks edge count, not the dimension. The hollow, dashed
 points — in their dimension's color — are each dimension's cliff size
-(single-iteration wall times, no confidence interval); the dashed
+(full-run medians, 2026-12-20); the dashed
 segments show the jump the quick sweep drops (see Profiles).
 
 The full sweep (all 220 benchmarks, construction/solve/memory phases) was
