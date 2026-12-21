@@ -172,3 +172,4 @@ bindings/julia/Manifest.toml
 bindings/r/src/Makevars
 bindings/r/src/wasserstein.h
 bindings/r/inst/lib/
+.agents/
