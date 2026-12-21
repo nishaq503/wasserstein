@@ -167,6 +167,56 @@ flowchart LR
   A release that changes `wasserstein-ffi` needs the Yggdrasil recipe updated
   and merged first (the JLL then auto-registers in General), and the
   re-registration trigger only then picks up the new library.
+- ❌ **Do not trigger while a dependency JLL is unregistered.** If the
+  package's `Project.toml` names a JLL that is not yet in General,
+  `@JuliaRegistrator register` hard-errors ("Package 'wasserstein_ffi_jll'
+  with UUID: 583dfafc-… not found in registry or stdlib") and leaves the
+  registration PR untouched. Check first
+  (`gh api repos/JuliaRegistries/General/contents/jll/W/<name>` **and** the
+  bare `W/<name>` path; 404 = not registered), then fire.
+- ✅ **Re-triggering is an in-place fix, not a new version.** Same package +
+  same version + an open registration PR → Registrator updates the PR in
+  place: no new PR, no version bump, no version consumed. This is the
+  recovery path for a dependency-blocked registration — fire once the JLL
+  lands. The trigger reads the branch tip at fire time, so fixes landed
+  between attempts are picked up automatically; fire on the branch, never a
+  pinned SHA.
+- ✅ **Plan the JLL chain as two sequential publications.** Measured
+  2026-12-21 against JuliaPackaging/Yggdrasil (606 merged + 98 closed
+  new-package PRs):
+  1. **Yggdrasil recipe PR** → human review → merge. Median ~1 day overall,
+     but that is dominated by repeat contributors; first-time/outside
+     authors: median ~1 week, p75 ~3 weeks. ~14% of new-package PRs close
+     without merging, and formal changes-requested reviews are rare (~3%):
+     most closures are consensual (superseded, duplicate, author withdrew,
+     stale). First-time authors fail at ~3× the maintainer rate —
+     responding to every review comment is the lever.
+  2. **JLL registration in General** → after the merge, the Registrator bot
+     auto-opens the JLL PR; JLL PRs skip human review and auto-merge after
+     ~15 minutes (unlike regular new packages, which carry the 3-day wait
+     and review above). Only then can the package trigger succeed.
+- ✅ **Watch for the JLL, then fire — and keep a tag-driven safety net.**
+  A background poller that checks General every few minutes and fires the
+  package trigger the moment the JLL appears makes the chain hands-off.
+  Make it idempotent (if the JLL is already registered at start, fire
+  immediately) and resolve the branch tip at fire time. Even if the watcher
+  dies, the next `v*` tag re-fires the same trigger via `release.yml`.
+- ❌ **Every comment on the registration PR must end with `[noblock]`**
+  (AutoMerge convention) or it blocks AutoMerge. A human review comment
+  also blocks AutoMerge: a named reviewer must merge manually or withdraw
+  the block — plan a human gate into the timeline; the bot cannot
+  self-merge past an open review comment.
+- ℹ️ **Yggdrasil recipe conventions** (the JLL stage): commit titles
+  `[<pkg>] <description>`; pin the source commit explicitly — if the latest
+  release tag predates a required fix, pin master without `tag=` to avoid a
+  version bump (re-pinning to a tag later costs a JLL patch bump); drop
+  header `FileProducts` for strict checklist compliance (C/C++ consumers
+  fetch headers from the repo); add `CompilerSupportLibraries_jll` with
+  `compat = "1"` when the artifact audit flags `libgcc_s.so.1`; platform
+  coverage can start narrow (e.g. Linux-only via `supported_platforms()`)
+  and widen later — if the package's `compat = "0.1"` bound already covers
+  it, a JLL patch bump suffices. JLL UUIDs are deterministic
+  (`jll_specific_uuid5`).
 
 ### GitHub release (assets)
 
@@ -236,6 +286,9 @@ Before the first live run of a new package:
       publisher = this repo, workflow = the release workflow.
 - [ ] JuliaRegistrator GitHub App installed on the repo (it only reacts to
       comments made *after* install).
+- [ ] If the package depends on a JLL: the JLL is registered in General
+      (check `jll/W/<name>` and `W/<name>`; 404 = not registered) —
+      Registrator hard-errors otherwise.
 - [ ] Repo settings: "Allow GitHub Actions to create and approve pull
       requests" on (for the Julia trigger), and the workflow token has
       `contents`, `id-token`, and `pull-requests: write`.
@@ -250,6 +303,8 @@ Before the first live run of a new package:
 - `docs/adr/0004-independent-per-artifact-versioning.md` — why each
   artifact carries its own version (re-runs bump only what was consumed).
 - `docs/adr/0005-hook-and-version-bump-tooling.md` — bumpversion + prek.
+- `docs/adr/0007-jll-native-distribution.md` — why the native library ships
+  as a JLL, and the Yggdrasil recipe chain.
 - `docs/future-works.md` — publishing switch, runner-capacity tradeoffs,
   deferred packaging (CRAN submission, arm64 runtime test).
 - `CONTRIBUTING.md` → "Release" — the operator-facing procedure.
